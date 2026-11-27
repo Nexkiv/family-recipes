@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- GFS Didot: Greek Font Society. Commissioner: Greek type designer Kostas Bartsokas. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
-  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="base.css?v=dev">
   <style>
     body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e9edf4; }
 
@@ -268,7 +268,7 @@
   <div class="print-original" data-field="printScans" aria-hidden="true"></div>
 
   <script type="module">
-    import { renderRecipe } from "./shared.js";
+    import { renderRecipe } from "./shared.js?v=dev";
     const recipe = await renderRecipe();
 
     // Highlight this recipe's binder section in the tab row.
@@ -293,6 +293,6 @@
     track.addEventListener("click", () => show(track.getAttribute("aria-checked") === "true" ? "typed" : "original"));
     labels.forEach((l) => l.addEventListener("click", () => show(l.dataset.view)));
   </script>
-  <script src="../js/upload.js" defer></script>
+  <script src="../js/upload.js?v=dev" defer></script>
 </body>
 </html>

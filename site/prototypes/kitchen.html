@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Atkinson Hyperlegible: built for legibility, readable from across the counter -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
-  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="base.css?v=dev">
   <style>
     body { font: 1.125rem/1.55 "Atkinson Hyperlegible", system-ui, sans-serif; background: #fff; }
     .bar { position: sticky; top: 0; z-index: 2; background: var(--aegean); color: #fff; }
@@ -130,7 +130,7 @@
   <div class="print-original" data-field="printScans" aria-hidden="true"></div>
 
   <script type="module">
-    import { renderRecipe } from "./shared.js";
+    import { renderRecipe } from "./shared.js?v=dev";
     renderRecipe({ checkable: true });
 
     // Screen Wake Lock: stops the phone dimming mid-recipe. Hidden where unsupported.
@@ -144,6 +144,6 @@
       document.addEventListener("visibilitychange", () => { if (box.checked && document.visibilityState === "visible") acquire(); });
     }
   </script>
-  <script src="../js/upload.js" defer></script>
+  <script src="../js/upload.js?v=dev" defer></script>
 </body>
 </html>

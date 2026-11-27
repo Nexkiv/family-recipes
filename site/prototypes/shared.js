@@ -2,7 +2,7 @@
 // data-field hooks; options switch the few behaviours that differ between them.
 // Text goes in through textContent only (the real data will come from a database).
 
-import { timeRows } from "../js/time.js";
+import { timeRows } from "../js/time.js?v=dev";
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -24,7 +24,7 @@ const fill = (name, ...nodes) => field(name)?.append(...nodes);
 
 export async function renderRecipe({ base = "../", checkable = false, stepLabel = null } = {}) {
   const slug = new URLSearchParams(location.search).get("r") || "tzatziki";
-  const r = await (await fetch(`${base}recipes/${encodeURIComponent(slug)}.json`)).json();
+  const r = await (await fetch(`${base}recipes/${encodeURIComponent(slug)}.json`, { cache: "no-cache" })).json();
   const src = (p) => base + p;
 
   document.title = `${r.title} | Karatassos Family Recipes`;

@@ -2,7 +2,7 @@
 // Everything goes in through textContent/attributes, never innerHTML, because
 // later the data comes from the database and from family uploads.
 
-import { timeRows } from "./time.js";
+import { timeRows } from "./time.js?v=dev";
 
 const slug = new URLSearchParams(location.search).get("r") || "tzatziki";
 
@@ -86,7 +86,7 @@ function wireOriginalButtons() {
   });
 }
 
-fetch(`recipes/${encodeURIComponent(slug)}.json`)
+fetch(`recipes/${encodeURIComponent(slug)}.json`, { cache: "no-cache" })
   .then((res) => {
     if (!res.ok) throw new Error(`No recipe called “${slug}”.`);
     return res.json();
