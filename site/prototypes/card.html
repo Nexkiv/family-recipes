@@ -91,6 +91,10 @@
       .time-total { flex-basis: 100%; }
       .time-total::before { display: none; }
     }
+    /* What the recipe makes: its own quiet line under the times, so the time row never gets crowded */
+    .makes { margin: 0.6rem 0 0; font-size: 0.95rem; color: var(--muted); }
+    .makes:empty { display: none; }
+    .makes strong { font-weight: 600; color: var(--ink); }
 
     /* Typed / original switch: a gold deco track with pointed ends and a sliding diamond */
     .view-switch { display: inline-flex; align-items: center; gap: 0.85rem; margin: 1.6rem auto 0; }
@@ -220,6 +224,7 @@
         <h1 data-field="title"></h1>
         <p class="subtitle" data-field="subtitle"></p>
         <dl class="times" data-field="times"></dl>
+        <p class="makes" data-field="makes"></p>
         <div class="view-switch no-print">
           <span class="vs-label on" data-view="typed" aria-hidden="true">Typed</span>
           <button type="button" class="vs-track" role="switch" aria-checked="false" aria-labelledby="vs-original">

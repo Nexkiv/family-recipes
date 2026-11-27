@@ -29,6 +29,7 @@ function render(r) {
   field("times").append(
     ...timeRows(r.time).flatMap((t) => [el("dt", { text: t.label }), el("dd", { text: t.note ? `${t.value} (${t.note})` : t.value })])
   );
+  if (r.makes) field("times").append(el("dt", { text: "Makes" }), el("dd", { text: r.makes }));
   field("tags").append(...r.tags.map((tag) => el("li", { text: tag })));
 
   field("keyPhoto").append(
