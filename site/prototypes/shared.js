@@ -34,7 +34,7 @@ export async function renderRecipe({ base = "../", checkable = false, stepLabel 
   fill("category", r.category);
   fill("times", ...timeRows(r.time).map((t) =>
     el("div", { class: `time time-${t.key}`, title: t.hint },
-      el("dt", { text: t.label }), el("dd", { text: t.value }), t.note && el("dd", { class: "time-note", text: t.note }))));
+      el("dt", { text: t.label }), el("dd", {}, t.value, t.note && [" ", el("span", { class: "time-note", text: `(${t.note})` })]))));
   // "Makes" is a quantity ("12 cupcakes"), not servings: 12 cupcakes might feed 4 people or 12.
   if (r.makes) fill("makes", "Makes ", el("strong", { text: r.makes }));
   fill("tags", ...r.tags.map((t) => el("li", {}, el("a", { href: "#", text: t }))));
