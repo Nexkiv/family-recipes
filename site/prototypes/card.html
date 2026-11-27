@@ -86,13 +86,17 @@
     .view-switch { display: inline-flex; align-items: center; gap: 0.85rem; margin: 1.6rem auto 0; }
     .vs-label { font: 500 0.95rem/1 "Commissioner", sans-serif; color: var(--muted); cursor: pointer; user-select: none; transition: color 0.2s; }
     .vs-label.on { color: var(--gold-ink); font-weight: 650; }
-    .vs-track { position: relative; width: 4.25rem; height: 1.6rem; padding: 0; border: 0; background: none; cursor: pointer; }
+    /* A hidden bold copy reserves each label's bold width, so the switch doesn't shift when the bold label changes */
+    .vs-label { display: inline-block; }
+    .vs-label::after { content: attr(data-label) / ""; display: block; font-weight: 650; height: 0; overflow: hidden; visibility: hidden; }
+    .vs-label[data-view="typed"] { text-align: right; }
+    .vs-track { position: relative; width: 3.5rem; height: 1.625rem; padding: 0; border: 0; background: none; cursor: pointer; }
     .vs-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .vs-track .outer { fill: #fff; stroke: var(--gold); stroke-width: 1.3; }
     .vs-track .inner { fill: none; stroke: var(--gold); stroke-width: 0.8; opacity: 0.5; }
-    .vs-knob { position: absolute; top: 50%; left: 1rem; width: 0.78rem; height: 0.78rem; margin: -0.39rem 0 0 -0.39rem;
-      background: var(--gold); outline: 1px solid #fff; outline-offset: -3px; rotate: 45deg; transition: left 0.25s ease; }
-    .vs-track[aria-checked="true"] .vs-knob { left: calc(100% - 1rem); }
+    .vs-knob { position: absolute; top: 50%; left: 16px; width: 11.3px; height: 11.3px; margin: -5.65px 0 0 -5.65px;
+      background: var(--gold); outline: 1px solid #fff; outline-offset: -2.6px; rotate: 45deg; transition: left 0.25s ease; }
+    .vs-track[aria-checked="true"] .vs-knob { left: calc(100% - 16px); }
     .vs-track:focus-visible { outline: 2px solid var(--royal); outline-offset: 4px; border-radius: 3px; }
     @media (prefers-reduced-motion: reduce) { .vs-knob, .vs-label { transition: none; } }
 
@@ -126,8 +130,17 @@
     .btn:hover { background: var(--royal); }
 
     .tags { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0; margin: 2.25rem 0 0; }
-    .tags a { display: block; padding: 0.3rem 0.8rem; border-radius: 999px; background: #eef1f6; color: var(--aegean); font-size: 0.9rem; text-decoration: none; }
-    .tags a:hover { background: #e2e7f0; }
+    /* Tags: gold outlined lozenges with 45-degree points, like the view switch.
+       Drawn with two clipped layers (gold, then white inset) so the focus outline isn't clipped. */
+    .tags a { --h: 1.75rem; --b: 1.25px; position: relative; isolation: isolate; display: flex; align-items: center; height: var(--h); padding: 0 1.2rem;
+      color: var(--gold-ink); font-size: 0.88rem; font-weight: 500; text-decoration: none; }
+    .tags a::before, .tags a::after { content: ""; position: absolute; z-index: -1; }
+    .tags a::before { inset: 0; background: var(--gold);
+      clip-path: polygon(calc(var(--h) / 2) 0, calc(100% - var(--h) / 2) 0, 100% 50%, calc(100% - var(--h) / 2) 100%, calc(var(--h) / 2) 100%, 0 50%); }
+    /* inner layer: its points are pulled in so the slanted edges stay as thick as the straight ones */
+    .tags a::after { inset: var(--b); background: #fff; transition: background 0.2s;
+      clip-path: polygon(calc(var(--h) / 2 - 0.73px) 0, calc(100% - var(--h) / 2 + 0.73px) 0, calc(100% - 0.52px) 50%, calc(100% - var(--h) / 2 + 0.73px) 100%, calc(var(--h) / 2 - 0.73px) 100%, 0.52px 50%); }
+    .tags a:hover::after { background: #f8f2ea; }
 
     .photos { margin-top: 2.5rem; }
     .photos h2 { font-size: 1.3rem; }
@@ -200,9 +213,9 @@
         <div class="view-switch no-print">
           <span class="vs-label on" data-view="typed" aria-hidden="true">Typed</span>
           <button type="button" class="vs-track" role="switch" aria-checked="false" aria-labelledby="vs-original">
-            <svg viewBox="0 0 68 26" aria-hidden="true">
-              <path class="outer" d="M11 1 H57 L67 13 L57 25 H11 L1 13 Z"/>
-              <path class="inner" d="M12.4 4 H55.6 L63.1 13 L55.6 22 H12.4 L4.9 13 Z"/>
+            <svg viewBox="0 0 56 26" aria-hidden="true">
+              <path class="outer" d="M13 1 H43 L55 13 L43 25 H13 L1 13 Z"/>
+              <path class="inner" d="M14.24 4 H41.76 L50.76 13 L41.76 22 H14.24 L5.24 13 Z"/>
             </svg>
             <span class="vs-knob"></span>
           </button>
@@ -256,6 +269,7 @@
     const views = { typed: document.getElementById("typed"), original: document.getElementById("original") };
     const track = document.querySelector(".vs-track");
     const labels = document.querySelectorAll(".vs-label");
+    labels.forEach((l) => (l.dataset.label = l.textContent));
     const show = (view) => {
       track.setAttribute("aria-checked", String(view === "original"));
       labels.forEach((l) => l.classList.toggle("on", l.dataset.view === view));
