@@ -2,6 +2,8 @@
 // data-field hooks; options switch the few behaviours that differ between them.
 // Text goes in through textContent only (the real data will come from a database).
 
+import { timeRows } from "../js/time.js";
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -30,7 +32,9 @@ export async function renderRecipe({ base = "../", checkable = false, stepLabel 
   fill("title", r.title);
   fill("subtitle", r.subtitle);
   fill("category", r.category);
-  fill("times", ...r.times.map((t) => el("div", { class: "time" }, el("dt", { text: t.label }), el("dd", { text: t.value }))));
+  fill("times", ...timeRows(r.time).map((t) =>
+    el("div", { class: `time time-${t.key}`, title: t.hint },
+      el("dt", { text: t.label }), el("dd", { text: t.value }), t.note && el("dd", { class: "time-note", text: t.note }))));
   fill("tags", ...r.tags.map((t) => el("li", {}, el("a", { href: "#", text: t }))));
   fill("keyPhoto", el("img", { src: src(r.keyPhoto.src), alt: r.keyPhoto.alt, width: "1050", height: "1400" }));
 

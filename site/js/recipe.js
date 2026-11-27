@@ -2,6 +2,8 @@
 // Everything goes in through textContent/attributes, never innerHTML, because
 // later the data comes from the database and from family uploads.
 
+import { timeRows } from "./time.js";
+
 const slug = new URLSearchParams(location.search).get("r") || "tzatziki";
 
 function el(tag, props = {}, ...children) {
@@ -25,7 +27,7 @@ function render(r) {
   field("category").textContent = r.category;
 
   field("times").append(
-    ...r.times.flatMap((t) => [el("dt", { text: t.label }), el("dd", { text: t.value })])
+    ...timeRows(r.time).flatMap((t) => [el("dt", { text: t.label }), el("dd", { text: t.note ? `${t.value} (${t.note})` : t.value })])
   );
   field("tags").append(...r.tags.map((tag) => el("li", { text: tag })));
 
