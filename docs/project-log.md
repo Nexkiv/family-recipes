@@ -13,4 +13,10 @@
 | 11/27/2026 | Scanned the first batch: 32 recipes, 49 pages (5–6:30 PM) | 1.5 |
 | 11/27/2026 | Scan ingest script, AI draft transcriptions of all 32 recipes, review checklist (6:35–6:50 PM) | 0.25 |
 | 11/28/2026 | Reprocessed the scans after the color-profile change; researched Jev tag suggestions and Cloudflare image hosting (8:30–8:45 AM) | 0.25 |
-| | **Total** | **9.7** |
+| 11/28/2026 | Card fixes: part headings smaller than Ingredients, hide empty notes, deco print button above the scans (8:50–9:10 AM) | 0.3 |
+| 11/28/2026 | Reviewed all 32 transcriptions against the scans; annotated 10 pages (missing sugar, units, temperatures, optional extras) and rescanned them (9:10 AM–12:15 PM) | 3.0 |
+| 11/28/2026 | Applied the review: updated 14 recipes from the rescans and review notes, recorded the transcription rules, published the reviewed recipes (12:20–1:05 PM) | 0.75 |
+| 11/28/2026 | Scanned batch 2: 13 recipes, 28 pages; tag vocabulary drafted in parallel (1:10–1:55 PM) | 0.75 |
+| 11/28/2026 | Binder sections and tabs (9 sections, no scrolling, two staggered rows on phones, lift-on-hover), recategorized the recipes, drafted batch 2; reviewed batch 2 and rescanned 9 pages (1:55–3:30 PM) | 1.6 |
+| 11/28/2026 | Applied the batch 2 review: 8 recipes updated, photo-caption rule set (3:35–3:50 PM) | 0.25 |
+| | **Total** | **16.35** |
