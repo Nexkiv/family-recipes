@@ -38,7 +38,9 @@ export async function renderRecipe({ base = "../", checkable = false, stepLabel 
   // "Makes" is a quantity ("12 cupcakes"), not servings: 12 cupcakes might feed 4 people or 12.
   if (r.makes) fill("makes", "Makes ", el("strong", { text: r.makes }));
   fill("tags", ...r.tags.map((t) => el("li", {}, el("a", { href: "#", text: t }))));
-  fill("keyPhoto", el("img", { src: src(r.keyPhoto.src), alt: r.keyPhoto.alt, width: "1050", height: "1400" }));
+  // Key photos come later from the family's photo album; until then the ingredients take the full width.
+  if (r.keyPhoto) fill("keyPhoto", el("img", { src: src(r.keyPhoto.src), alt: r.keyPhoto.alt, width: "1050", height: "1400" }));
+  else field("keyPhoto")?.closest(".typed")?.classList.add("no-photo");
 
   const note = (text) => text && [" ", el("span", { class: "note", text: `(${text})` })];
   let n = 0;
@@ -60,8 +62,10 @@ export async function renderRecipe({ base = "../", checkable = false, stepLabel 
     )
   ));
   fill("notes", ...r.notes.map((t) => el("p", { text: t })));
+  // No notes on the page: drop the divider and the notes section rather than show an empty heading.
+  if (!r.notes.length) field("notes")?.closest(".typed")?.classList.add("no-notes");
 
-  const scan = (s) => el("img", { src: src(s.src), alt: `${MOTHER}'s handwritten ${r.title} recipe, page ${s.page}`, width: "1314", height: "1700" });
+  const scan = (s) => el("img", { src: src(s.src), alt: `${MOTHER}'s handwritten ${r.title} recipe, page ${s.page}`, width: "1540", height: "2000" });
   fill("scans", ...r.scans.map(scan));
   fill("printScans", ...r.scans.map(scan));
   fill("thumb", scan(r.scans[0]));
