@@ -29,32 +29,44 @@
     @media (max-width: 640px) { .search { display: none; } }
 
     main { width: min(100% - 2rem, 52rem); margin: 2.5rem auto 4rem; }
+    @media (max-width: 640px) { main { margin-top: 1.1rem; } }
 
-    /* ---------- Binder section tabs ---------- */
-    .tabs { display: flex; align-items: flex-end; gap: 4px; margin: 0; padding: 0 1rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
-    .tabs::-webkit-scrollbar { display: none; }
+    /* ---------- Binder section tabs ----------
+       The binder's dividers: one row on wider screens. On phones they stack in two staggered rows like real
+       dividers (savory behind, sweets in front), so every section stays visible and nothing scrolls sideways.
+       The active tab is navy and bold, two cues, so it stands out in either row. */
+    .tabs { display: flex; align-items: flex-end; gap: 4px; margin: 0; padding: 0 1rem; list-style: none; }
+    .tabs li { flex: 1 1 0; max-width: 7.5rem; }
     .tabs a {
-      display: block; white-space: nowrap;
-      padding: 0.5rem 0.95rem 0.45rem; border-radius: 10px 10px 0 0;
+      display: block; white-space: nowrap; text-align: center; line-height: 1.2;
+      padding: 0.34rem 0.5rem 0.3rem; border-radius: 9px 9px 0 0;
       font-size: 0.88rem; font-weight: 600; color: var(--aegean); text-decoration: none;
       background: #d3dbea; box-shadow: inset 0 -6px 8px -6px rgba(14, 42, 94, 0.22);
-      transition: transform 0.15s, background-color 0.15s;
+      transition: padding 0.15s, margin 0.15s, background-color 0.15s;
     }
-    .tabs a:hover { transform: translateY(-2px); background: #c4cfe3; }
-    .tabs a[aria-current="page"] { background: var(--aegean); color: #fff; padding-block: 0.7rem 0.55rem; box-shadow: none; }
+    /* hover: the tab lifts like a cookbook divider, label and all, while its base stretches so it stays
+       attached to the card; the negative margin keeps the row's height steady so nothing below shifts */
+    @media (hover: hover) and (min-width: 641px) {
+      .tabs a:not([aria-current]):hover { margin-top: -3px; padding-bottom: calc(0.3rem + 3px); background: #c4cfe3; }
+    }
+    .tabs a[aria-current="page"] { background: var(--aegean); color: #fff; font-weight: 700; padding-block: 0.44rem 0.36rem; box-shadow: none; }
     .tabs a:focus-visible { outline-offset: -3px; }
 
-    /* Phones: the same binder tabs, a little smaller, swiping sideways and fading out at the edges */
     @media (max-width: 640px) {
-      .tabs {
-        gap: 3px; padding: 0 1.25rem; margin: 0 -1rem; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem;
-        -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.75rem), transparent);
-        mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.75rem), transparent);
-      }
-      .tabs li { scroll-snap-align: center; }
-      .tabs a { font-size: 0.82rem; padding: 0.45rem 0.75rem 0.4rem; }
-      .tabs a[aria-current="page"] { padding-block: 0.6rem 0.5rem; }
-      .tabs a:hover { transform: none; }
+      /* 10 half-tab columns: the back row's 4 tabs start half a tab in, the front row's 5 fill the width.
+         Back tabs are the same tabs, but they run down behind the front row all the way to the card,
+         like a divider behind the front one, so they show through the gaps between the front tabs
+         instead of floating above them. */
+      .tabs { --behind: 1.75rem; --lower: 0.25rem; display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; column-gap: 4px; padding: 0 14px; } /* 14px = the card's corner radius, so the outer tabs sit on its straight edge */
+      .tabs li { max-width: none; grid-column: span 2; grid-row: 2; position: relative; z-index: 1; }
+      .tabs li.back { grid-row: 1; z-index: 0; margin-bottom: calc(-1 * (var(--behind) + var(--lower))); }
+      .tabs li.back:first-child { grid-column: 2 / span 2; }
+      .tabs a { font-size: 0.8rem; padding: 0.3rem 0.2rem 0.26rem; }
+      .tabs a[aria-current="page"] { padding-block: 0.38rem 0.3rem; }
+      .tabs li.back a { padding-bottom: calc(0.26rem + var(--behind)); }
+      /* a soft edge where the front tabs overlap the back ones */
+      .tabs li:not(.back) a { box-shadow: inset 0 -6px 8px -6px rgba(14, 42, 94, 0.22), 0 -1px 3px rgba(14, 42, 94, 0.16); }
+      .tabs li:not(.back) a[aria-current="page"] { box-shadow: 0 -1px 3px rgba(14, 42, 94, 0.16); }
       .card { border-radius: 14px; }
     }
 
@@ -224,14 +236,15 @@
   <main>
     <nav aria-label="Binder sections">
       <ul class="tabs no-print" id="tabs">
-        <li><a href="#">Appetizers</a></li>
-        <li><a href="#">Soups &amp; Salads</a></li>
-        <li><a href="#">Main Dishes</a></li>
-        <li><a href="#">Side Dishes</a></li>
-        <li><a href="#">Breads &amp; Rolls</a></li>
-        <li><a href="#">Sauces &amp; Dips</a></li>
-        <li><a href="#">Desserts</a></li>
-        <li><a href="#">Beverages</a></li>
+        <li class="back"><a href="#">Sides</a></li>
+        <li class="back"><a href="#">Soups</a></li>
+        <li class="back"><a href="#">Mains</a></li>
+        <li class="back"><a href="#">Breads</a></li>
+        <li><a href="#">Cookies</a></li>
+        <li><a href="#">Pies</a></li>
+        <li><a href="#">Cakes</a></li>
+        <li><a href="#">Treats</a></li>
+        <li><a href="#">Drinks</a></li>
       </ul>
     </nav>
 
