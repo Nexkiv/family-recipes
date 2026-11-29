@@ -1,0 +1,24 @@
+// Cloudflare Worker for the family recipe site: a password gate in front of static files.
+// Deploy with tools/deploy.sh (it builds ../dist first). Secrets are set with tools/password.sh
+// in the content repo and never appear here.
+{
+  "name": "family-recipes",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    // every request goes through the gate first, including scans, thumbnails and recipe data
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  // at most 10 sign-in attempts per minute from one address
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // request logs are on (recipes viewed may appear); typed passwords are never logged
+  "observability": { "enabled": true }
+}

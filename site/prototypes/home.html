@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Light-only design: stops Chrome's auto dark mode from inverting the colors -->
+  <meta name="color-scheme" content="only light">
+  <title>Karatassos Family Recipes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
+  <link rel="stylesheet" href="base.css?v=dev">
+  <link rel="stylesheet" href="binder.css?v=dev">
+  <style>
+    .welcome { max-width: 34rem; margin: 1.75rem auto 0; text-align: center; }
+    .welcome p { margin: 0; }
+    .welcome p + p { margin-top: 0.75rem; }
+    /* a fine gold rule with a diamond, as before Mother's notes on a recipe */
+    .browse-heading { position: relative; margin: 2.5rem 0 0; padding-top: 1.75rem; text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--aegean); }
+    .browse-heading::before { content: ""; position: absolute; top: 0; left: 50%; translate: -50% 0; width: min(100%, 22rem); height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold) 25%, var(--gold) 75%, transparent); }
+    .browse-heading::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 8px; translate: -50% -50%; rotate: 45deg;
+      background: #fff; border: 1px solid var(--gold); box-shadow: 0 0 0 4px #fff; }
+  </style>
+</head>
+<body>
+  <header class="site no-print" id="site-header"></header>
+
+  <main>
+    <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
+
+    <article class="card browse">
+      <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-tr" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-bl" src="../assets/ornaments/corner.svg" alt="">
+      <img class="corner c-br" src="../assets/ornaments/corner.svg" alt="">
+      <img class="garland" src="../assets/ornaments/garland.svg?v=2" alt="">
+
+      <header class="head">
+        <h1>Welcome</h1>
+        <p class="subtitle"><span data-mother>Mother</span>'s recipe binder, typed up for the family</p>
+      </header>
+      <div class="welcome">
+        <p>All <span id="recipe-count">the</span> recipes here come from <span data-mother>Mother</span>'s handwritten binder: her own, and the ones handed down to her.</p>
+        <p>The tabs above are the binder's sections. On every recipe, the switch under the title flips between the typed version and <span data-mother>Mother</span>'s original page.</p>
+      </div>
+      <h2 class="browse-heading">Browse by tag</h2>
+      <div id="body"></div>
+    </article>
+  </main>
+
+  <script type="module">
+    import { renderChrome, loadRecipes, loadTagFacets, tagDirectory, MOTHER } from "./shared.js?v=dev";
+
+    renderChrome({ page: "home" });
+    document.querySelectorAll("[data-mother]").forEach((n) => (n.textContent = MOTHER));
+    const [recipes, facets] = await Promise.all([loadRecipes(), loadTagFacets()]);
+    document.getElementById("recipe-count").textContent = String(recipes.length);
+    document.getElementById("body").replaceChildren(tagDirectory(recipes, facets));
+  </script>
+</body>
+</html>

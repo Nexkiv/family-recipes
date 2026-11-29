@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Light-only design: stops Chrome's auto dark mode from inverting the colors -->
+  <meta name="color-scheme" content="only light">
+  <title>Karatassos Family Recipes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
+  <link rel="stylesheet" href="base.css?v=dev">
+  <link rel="stylesheet" href="binder.css?v=dev">
+</head>
+<body>
+  <header class="site no-print" id="site-header"></header>
+
+  <main>
+    <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
+
+    <article class="card browse">
+      <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-tr" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-bl" src="../assets/ornaments/corner.svg" alt="">
+      <img class="corner c-br" src="../assets/ornaments/corner.svg" alt="">
+      <img class="garland" src="../assets/ornaments/garland.svg?v=2" alt="">
+
+      <header class="head">
+        <h1 id="heading"></h1>
+        <p class="subtitle" id="count"></p>
+      </header>
+      <div id="body"></div>
+    </article>
+  </main>
+
+  <script type="module">
+    import { renderChrome, loadRecipes, recipeGrid, SECTIONS } from "./shared.js?v=dev";
+
+    // tags.html?t=Greek: that tag's recipes across all sections. The tag list itself is on the home page.
+    const tag = new URLSearchParams(location.search).get("t");
+    const tagged = (await loadRecipes()).filter((r) => r.tags.includes(tag));
+    if (!tagged.length) location.replace("home.html");
+    else {
+      renderChrome();
+      // in binder order: by section, then by name within each section
+      const order = (r) => SECTIONS.findIndex((s) => s.name === r.category);
+      tagged.sort((a, b) => order(a) - order(b));
+      document.title = `${tag} | Karatassos Family Recipes`;
+      document.getElementById("heading").textContent = tag;
+      document.getElementById("count").textContent = `${tagged.length} ${tagged.length === 1 ? "recipe" : "recipes"}`;
+      document.getElementById("body").replaceChildren(recipeGrid(tagged, { showSection: true }));
+    }
+  </script>
+</body>
+</html>

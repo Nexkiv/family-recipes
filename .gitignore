@@ -2,3 +2,15 @@
 .env
 .DS_Store
 __pycache__/
+# built site (code + private content) and Worker tooling
+dist/
+worker/node_modules/
+.wrangler/
+worker/.wrangler/
+.dev.vars*
+worker/.dev.vars*
+# recipe content lives in the private family-recipes-content repo, never here
+site/recipes/
+site/assets/scans/
+site/assets/thumbs/
+site/assets/photos/

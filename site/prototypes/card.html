@@ -11,83 +11,8 @@
   <!-- GFS Didot: Greek Font Society. Commissioner: Greek type designer Kostas Bartsokas. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
   <link rel="stylesheet" href="base.css?v=dev">
+  <link rel="stylesheet" href="binder.css?v=dev">
   <style>
-    body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e9edf4; }
-
-    /* ---------- Header ---------- */
-    .site { background: #fff; border-bottom: 1px solid #dbe1ec; }
-    .site-inner { width: min(100% - 2rem, 64rem); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.85rem 0; }
-    .brand { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; color: var(--aegean); }
-    .brand svg { width: 52px; height: 52px; flex: none; }
-    .brand-name { display: grid; line-height: 1.1; }
-    .brand-family { font: 1.7rem/1 "GFS Didot", serif; letter-spacing: 0.01em; }
-    .brand-sub { font-size: 0.85rem; font-weight: 500; color: var(--gold-ink); letter-spacing: 0.04em; margin-top: 0.2rem; }
-    .search { position: relative; }
-    .search input { font: 0.95rem "Commissioner", sans-serif; width: 15rem; padding: 0.55rem 0.9rem 0.55rem 2.2rem; border: 1px solid #cfd6e4; border-radius: 999px; background: #f6f8fb; color: var(--ink); }
-    .search input:focus { outline: 2px solid var(--royal); outline-offset: 1px; background: #fff; }
-    .search svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--muted); }
-    @media (max-width: 640px) { .search { display: none; } }
-
-    main { width: min(100% - 2rem, 52rem); margin: 2.5rem auto 4rem; }
-    @media (max-width: 640px) { main { margin-top: 1.1rem; } }
-
-    /* ---------- Binder section tabs ----------
-       The binder's dividers: one row on wider screens. On phones they stack in two staggered rows like real
-       dividers (savory behind, sweets in front), so every section stays visible and nothing scrolls sideways.
-       The active tab is navy and bold, two cues, so it stands out in either row. */
-    .tabs { display: flex; align-items: flex-end; gap: 4px; margin: 0; padding: 0 1rem; list-style: none; }
-    .tabs li { flex: 1 1 0; max-width: 7.5rem; }
-    .tabs a {
-      display: block; white-space: nowrap; text-align: center; line-height: 1.2;
-      padding: 0.34rem 0.5rem 0.3rem; border-radius: 9px 9px 0 0;
-      font-size: 0.88rem; font-weight: 600; color: var(--aegean); text-decoration: none;
-      background: #d3dbea; box-shadow: inset 0 -6px 8px -6px rgba(14, 42, 94, 0.22);
-      transition: padding 0.15s, margin 0.15s, background-color 0.15s;
-    }
-    /* hover: the tab lifts like a cookbook divider, label and all, while its base stretches so it stays
-       attached to the card; the negative margin keeps the row's height steady so nothing below shifts */
-    @media (hover: hover) and (min-width: 641px) {
-      .tabs a:not([aria-current]):hover { margin-top: -3px; padding-bottom: calc(0.3rem + 3px); background: #c4cfe3; }
-    }
-    .tabs a[aria-current="page"] { background: var(--aegean); color: #fff; font-weight: 700; padding-block: 0.44rem 0.36rem; box-shadow: none; }
-    .tabs a:focus-visible { outline-offset: -3px; }
-
-    @media (max-width: 640px) {
-      /* 10 half-tab columns: the back row's 4 tabs start half a tab in, the front row's 5 fill the width.
-         Back tabs are the same tabs, but they run down behind the front row all the way to the card,
-         like a divider behind the front one, so they show through the gaps between the front tabs
-         instead of floating above them. */
-      .tabs { --behind: 1.75rem; --lower: 0.25rem; display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; column-gap: 4px; padding: 0 14px; } /* 14px = the card's corner radius, so the outer tabs sit on its straight edge */
-      .tabs li { max-width: none; grid-column: span 2; grid-row: 2; position: relative; z-index: 1; }
-      .tabs li.back { grid-row: 1; z-index: 0; margin-bottom: calc(-1 * (var(--behind) + var(--lower))); }
-      .tabs li.back:first-child { grid-column: 2 / span 2; }
-      .tabs a { font-size: 0.8rem; padding: 0.3rem 0.2rem 0.26rem; }
-      .tabs a[aria-current="page"] { padding-block: 0.38rem 0.3rem; }
-      .tabs li.back a { padding-bottom: calc(0.26rem + var(--behind)); }
-      /* a soft edge where the front tabs overlap the back ones */
-      .tabs li:not(.back) a { box-shadow: inset 0 -6px 8px -6px rgba(14, 42, 94, 0.22), 0 -1px 3px rgba(14, 42, 94, 0.16); }
-      .tabs li:not(.back) a[aria-current="page"] { box-shadow: 0 -1px 3px rgba(14, 42, 94, 0.16); }
-      .card { border-radius: 14px; }
-    }
-
-    /* ---------- The card ---------- */
-    .card { position: relative; background: #fff; border-radius: 18px; padding: clamp(2.25rem, 7vw, 4rem) clamp(2.25rem, 7vw, 4rem) clamp(4.5rem, 12vw, 7rem); box-shadow: 0 1px 2px rgba(14, 42, 94, 0.08), 0 14px 36px rgba(14, 42, 94, 0.1); }
-    /* double gold frame */
-    .card::before, .card::after { content: ""; position: absolute; pointer-events: none; border: 1px solid var(--gold); border-radius: 10px; }
-    .card::before { inset: 12px; }
-    .card::after { inset: 17px; opacity: 0.45; border-radius: 7px; }
-    .card { --corner: clamp(84px, 19vw, 170px); }
-    .corner { position: absolute; width: var(--corner); height: auto; pointer-events: none; }
-    .c-tl { top: 22px; left: 22px; }
-    .c-tr { top: 22px; right: 22px; transform: scaleX(-1); }
-    .c-bl { bottom: 22px; left: 22px; transform: scaleY(-1); }
-    .c-br { bottom: 22px; right: 22px; transform: scale(-1); }
-
-    .head { text-align: center; padding-top: clamp(2.5rem, 8vw, 4.25rem); }
-    /* Laurel garland at the top center, as on Mother's page */
-    .garland { position: absolute; top: 26px; left: 50%; translate: -50% 0; width: clamp(150px, 38vw, 330px); pointer-events: none; }
-    h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1.1; font-weight: 600; color: var(--aegean); letter-spacing: -0.02em; }
-    .subtitle { margin: 0.35rem 0 0; color: var(--muted); }
     /* Times: the same slots on every recipe (Prep, Cook, Wait, Total). Labels sit beside their
        values, smaller and lighter, so the numbers lead; gold diamonds divide the pairs. */
     .times { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 0.2rem; margin: 0.9rem 0 0; line-height: 1.3; }
@@ -173,19 +98,8 @@
     .btn:hover::after, .btn:hover .btn-in::after { background: var(--royal); }
     .btn:focus-visible { outline: 2px solid var(--royal); outline-offset: 3px; }
 
-    .tags { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0; margin: 2.25rem 0 0; }
-    /* Tags: gold outlined lozenges with 45-degree points, like the view switch.
-       Drawn with two clipped layers (gold, then white inset) so the focus outline isn't clipped. */
-    .tags a { --h: 1.75rem; --b: 1.25px; position: relative; isolation: isolate; display: flex; align-items: center; height: var(--h); padding: 0 1.2rem;
-      color: var(--gold-ink); font-size: 0.88rem; font-weight: 500; text-decoration: none; }
-    .tags a::before, .tags a::after { content: ""; position: absolute; z-index: -1; }
-    .tags a::before { inset: 0; background: var(--gold);
-      clip-path: polygon(calc(var(--h) / 2) 0, calc(100% - var(--h) / 2) 0, 100% 50%, calc(100% - var(--h) / 2) 100%, calc(var(--h) / 2) 100%, 0 50%); }
-    /* inner layer: its points are pulled in so the slanted edges stay as thick as the straight ones */
-    .tags a::after { inset: var(--b); background: #fff; transition: background 0.2s;
-      clip-path: polygon(calc(var(--h) / 2 - 0.73px) 0, calc(100% - var(--h) / 2 + 0.73px) 0, calc(100% - 0.52px) 50%, calc(100% - var(--h) / 2 + 0.73px) 100%, calc(var(--h) / 2 - 0.73px) 100%, 0.52px 50%); }
-    .tags a:hover::after { background: #f8f2ea; }
 
+    .card > .tags { margin-top: 2.25rem; }
     .photos { margin-top: 2.5rem; }
     .photos h2 { font-size: 1.3rem; }
     .gallery { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
@@ -206,47 +120,13 @@
       .typed.no-notes { grid-template-areas: "ing photo" "method method"; }
       .typed.no-photo.no-notes { grid-template-areas: "ing ing" "method method"; }
     }
-    @media print {
-      body { background: #fff; }
-      .tabs { display: none; }
-      .card { box-shadow: none; }
-    }
   </style>
 </head>
 <body>
-  <header class="site no-print">
-    <div class="site-inner">
-      <a class="brand" href="index.html" aria-label="Karatassos Family Recipes, home">
-        <!-- Diamond seal, after the seal of the first Karatassos: beaded band, double rule, Greek capital kappa -->
-        <svg viewBox="0 0 56 56" aria-hidden="true">
-          <path d="M28 0.5 L55.5 28 L28 55.5 L0.5 28Z" fill="#0e2a5e"/>
-          <g fill="#b48e67"><circle cx="28.00" cy="4.60" r="0.95"/><circle cx="30.93" cy="7.52" r="0.95"/><circle cx="33.85" cy="10.45" r="0.95"/><circle cx="36.77" cy="13.37" r="0.95"/><circle cx="39.70" cy="16.30" r="0.95"/><circle cx="42.62" cy="19.23" r="0.95"/><circle cx="45.55" cy="22.15" r="0.95"/><circle cx="48.47" cy="25.07" r="0.95"/><circle cx="51.40" cy="28.00" r="0.95"/><circle cx="48.48" cy="30.93" r="0.95"/><circle cx="45.55" cy="33.85" r="0.95"/><circle cx="42.62" cy="36.77" r="0.95"/><circle cx="39.70" cy="39.70" r="0.95"/><circle cx="36.77" cy="42.62" r="0.95"/><circle cx="33.85" cy="45.55" r="0.95"/><circle cx="30.93" cy="48.47" r="0.95"/><circle cx="28.00" cy="51.40" r="0.95"/><circle cx="25.07" cy="48.48" r="0.95"/><circle cx="22.15" cy="45.55" r="0.95"/><circle cx="19.23" cy="42.62" r="0.95"/><circle cx="16.30" cy="39.70" r="0.95"/><circle cx="13.38" cy="36.77" r="0.95"/><circle cx="10.45" cy="33.85" r="0.95"/><circle cx="7.53" cy="30.93" r="0.95"/><circle cx="4.60" cy="28.00" r="0.95"/><circle cx="7.52" cy="25.07" r="0.95"/><circle cx="10.45" cy="22.15" r="0.95"/><circle cx="13.37" cy="19.23" r="0.95"/><circle cx="16.30" cy="16.30" r="0.95"/><circle cx="19.23" cy="13.38" r="0.95"/><circle cx="22.15" cy="10.45" r="0.95"/><circle cx="25.07" cy="7.53" r="0.95"/></g>
-          <path d="M28 8 L48 28 L28 48 L8 28Z M28 11 L45 28 L28 45 L11 28Z" fill="none" stroke="#b48e67" stroke-width="0.9"/>
-          <text x="28" y="34.6" text-anchor="middle" font-family="GFS Didot, serif" font-size="18" fill="#e6cf9f">Κ</text>
-        </svg>
-        <span class="brand-name"><span class="brand-family">Karatassos</span><span class="brand-sub">Family Recipes</span></span>
-      </a>
-      <label class="search">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>
-        <input type="search" placeholder="Search recipes" aria-label="Search recipes">
-      </label>
-    </div>
-  </header>
+  <header class="site no-print" id="site-header"></header>
 
   <main>
-    <nav aria-label="Binder sections">
-      <ul class="tabs no-print" id="tabs">
-        <li class="back"><a href="#">Sides</a></li>
-        <li class="back"><a href="#">Soups</a></li>
-        <li class="back"><a href="#">Mains</a></li>
-        <li class="back"><a href="#">Breads</a></li>
-        <li><a href="#">Cookies</a></li>
-        <li><a href="#">Pies</a></li>
-        <li><a href="#">Cakes</a></li>
-        <li><a href="#">Treats</a></li>
-        <li><a href="#">Drinks</a></li>
-      </ul>
-    </nav>
+    <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
 
     <article class="card">
       <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
@@ -303,18 +183,10 @@
   <div class="print-original" data-field="printScans" aria-hidden="true"></div>
 
   <script type="module">
-    import { renderRecipe } from "./shared.js?v=dev";
+    import { renderRecipe, renderChrome, setSection } from "./shared.js?v=dev";
+    renderChrome();
     const recipe = await renderRecipe();
-
-    // Highlight this recipe's binder section in the tab row.
-    const active = [...document.querySelectorAll("#tabs a")].find((a) => a.textContent === recipe.category);
-    if (active) {
-      active.setAttribute("aria-current", "page");
-      // bring the current section into view in the tab row, without scrolling the page
-      const row = document.getElementById("tabs");
-      const a = active.getBoundingClientRect(), r = row.getBoundingClientRect();
-      row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
-    }
+    setSection(recipe.category);
 
     const views = { typed: document.getElementById("typed"), original: document.getElementById("original") };
     const track = document.querySelector(".vs-track");

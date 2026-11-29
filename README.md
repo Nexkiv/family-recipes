@@ -2,13 +2,18 @@
 
 Mother's handwritten recipe binder as a website: typed recipes you can search, plus her original pages to see or print.
 
-**Live:** https://nexkiv.github.io/family-recipes/ · **Design prototypes:** https://nexkiv.github.io/family-recipes/prototypes/
+**Live:** https://family-recipes.family-recipes-worker.workers.dev (family password; graders get a time-limited one)
+
+The recipes themselves are private: they live in a separate private repo (`family-recipes-content`) and are only served behind the password. This repo is the code.
 
 CS 452 (BYU, Fall 2026) final project. [Initial design](docs/initial-design.md) · [Project log](docs/project-log.md)
 
 | Path | What |
 |---|---|
-| `site/` | Static site deployed to GitHub Pages (`recipe.html?r=<slug>`; one JSON file per recipe for now) |
+| `site/` | The site's pages, styles and scripts (no recipes) |
+| `worker/` | Cloudflare Worker: the password gate in front of the site |
+| `tools/build_site.py`, `tools/deploy.sh` | Build `dist/` (code + private content) and deploy it |
+| `tools/ingest_scans.py`, `tools/build_index.py` | Import scans into the content repo; build the recipe and tag lists |
 | `site/prototypes/` | Three design directions on the same data |
 | `tools/prepare_image.py` | Rotates, optionally flattens a phone photo of a page, resizes, and strips metadata (incl. GPS) |
 | `tools/simplify_corner.py` | Builds the card's corner ornaments from the family's drawing in `tools/source/` |
@@ -16,8 +21,12 @@ CS 452 (BYU, Fall 2026) final project. [Initial design](docs/initial-design.md) 
 
 ## Run locally
 
+Clone the private content repo next to this one (`../family-recipes-content`), or set `CONTENT_DIR`.
+
 ```sh
-cd site && python3 -m http.server 8765   # then open http://localhost:8765
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python tools/serve.py     # preview at http://localhost:8452 (this Mac only, no password)
+tools/deploy.sh                     # check the content repo is pushed, build, deploy (needs `npx wrangler login`)
 ```
 
-Image tool: `python -m venv .venv && .venv/bin/pip install -r requirements.txt`
+Passwords are Worker secrets, changed with `./password.sh` in the content repo (family, grader with an end date, session key).

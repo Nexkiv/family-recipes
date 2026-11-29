@@ -3,7 +3,7 @@ name: Deploy site to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/build_index.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # The section pages read this list; rebuilding it on deploy keeps it in step with the recipe files.
+      - name: Build the recipe list
+        run: python3 tools/build_index.py
       # Pages tells browsers to reuse files for 10 minutes. Stamping script and style links
       # with the commit makes each deploy's files new URLs, so visitors never mix old and new code.
       - name: Stamp asset links with the commit
