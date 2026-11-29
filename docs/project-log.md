@@ -19,4 +19,9 @@
 | 11/28/2026 | Scanned batch 2: 13 recipes, 28 pages; tag vocabulary drafted in parallel (1:10–1:55 PM) | 0.75 |
 | 11/28/2026 | Binder sections and tabs (9 sections, no scrolling, two staggered rows on phones, lift-on-hover), recategorized the recipes, drafted batch 2; reviewed batch 2 and rescanned 9 pages (1:55–3:30 PM) | 1.6 |
 | 11/28/2026 | Applied the batch 2 review: 8 recipes updated, photo-caption rule set (3:35–3:50 PM) | 0.25 |
-| | **Total** | **16.35** |
+| 11/28/2026 | Revised the tag list for the tabs (pie types, Italian, 4th of July, Halloween, Poultry, Pork), Mother's note cleanup rules (3:55–4:42 PM) | 0.8 |
+| 11/28/2026 | Section pages, welcome page with the tag list, tag pages, draft tags on all recipes, fixed dropped thumbnails in the preview server, from family feedback (4:42–5:35 PM) | 0.9 |
+| 11/28/2026 | Planned making the site private: researched Cloudflare hosting, security review (OWASP), worked through 19 design decisions (5:35–7:09 PM) | 1.55 |
+| 11/28/2026 | Batch 3: scanned 12 recipes (soups, drinks, meatloaf), drafts reviewed against the scans, 8 pages corrected and rescanned (7:09–8:30 PM) | 1.35 |
+| 11/28/2026 | Made the site private: took GitHub Pages down, moved recipes to a private repo, built and deployed the password-gated Cloudflare Worker, rewrote the public repo history without family content, updated the design doc and diagrams (8:31–9:00 PM) | 0.5 |
+| | **Total** | **21.45** |
