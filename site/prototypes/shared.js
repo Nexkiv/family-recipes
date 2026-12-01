@@ -45,7 +45,6 @@ const HEADER = `
   </a>
   <div class="site-tools">
   <nav class="site-nav" aria-label="Site">
-    <a href="home.html" data-page="home">Home</a>
     <form method="post" action="/logout"><button type="submit">Sign out</button></form>
   </nav>
   <label class="search">
@@ -55,17 +54,19 @@ const HEADER = `
   </div>
 </div>`;
 
-// Fills <header id="site-header"> and <ul id="tabs">. `page` ("home") marks the header link;
-// call setSection() to mark the current tab.
+// Fills <header id="site-header"> and <ul id="tabs">: a gold Home tab, then the binder's sections.
+// `page: "home"` marks the Home tab; call setSection() to mark a section tab.
 export function renderChrome({ page = null } = {}) {
   document.getElementById("site-header").innerHTML = HEADER;
-  document.querySelector(`.site-nav [data-page="${page}"]`)?.setAttribute("aria-current", "page");
-  document.getElementById("tabs").replaceChildren(...SECTIONS.map((s) =>
-    el("li", s.back ? { class: "back" } : {}, el("a", { href: sectionUrl(s.name), text: s.name }))));
+  const home = el("a", { href: "home.html", text: "Home" });
+  if (page === "home") home.setAttribute("aria-current", "page");
+  document.getElementById("tabs").replaceChildren(
+    el("li", { class: "back home" }, home),
+    ...SECTIONS.map((s) => el("li", s.back ? { class: "back" } : {}, el("a", { href: sectionUrl(s.name), text: s.name }))));
 }
 
 export function setSection(name) {
-  for (const a of document.querySelectorAll("#tabs a")) {
+  for (const a of document.querySelectorAll("#tabs li:not(.home) a")) {
     if (a.textContent === name) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
@@ -136,7 +137,8 @@ export async function renderRecipe({ base = "../", checkable = false, stepLabel 
   document.title = `${r.title} | Karatassos Family Recipes`;
   document.querySelectorAll("[data-mother]").forEach((n) => (n.textContent = MOTHER));
   fill("title", r.title);
-  fill("subtitle", r.subtitle);
+  if (r.subtitle) fill("subtitle", r.subtitle);
+  else field("subtitle")?.remove(); // no subtitle: drop the empty line rather than leave a gap
   fill("category", r.category);
   fill("times", ...timeRows(r.time).map((t) =>
     el("div", { class: `time time-${t.key}`, title: t.hint },

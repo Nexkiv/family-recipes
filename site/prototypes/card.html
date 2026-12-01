@@ -57,7 +57,7 @@
     h2 { margin: 0 0 0.75rem; font-size: 1.15rem; font-weight: 700; color: var(--aegean); }
     .photo { margin: 0; }
     .no-photo .photo, .no-notes .divider, .no-notes .mom { display: none; }
-    .photo img { width: min(100%, 19rem); margin: 0 auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
+    .photo img { width: min(100%, 21rem); margin: 0 auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
     /* gold diamond bullets, matching the seal, divider and view switch */
     /* part headings (Nut Filling, Syrup) sit below the Ingredients heading in size */
     .group h3 { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 600; color: var(--gold-ink); }
@@ -109,7 +109,8 @@
     .dropzone small { display: block; font-weight: 400; color: var(--muted); }
 
     @media (min-width: 700px) {
-      .typed { grid-template-columns: 1fr 15rem; grid-template-areas: "ing photo" "method method" "divider divider" "mom mom"; column-gap: 2.75rem; }
+      /* the key photo takes a generous column beside the ingredients (was 15rem; 21rem was too big) */
+      .typed { grid-template-columns: 1fr 18rem; grid-template-areas: "ing photo" "method method" "divider divider" "mom mom"; column-gap: 2.75rem; }
       .photo img { width: 100%; }
       .ingredients { grid-area: ing; }
       .photo { grid-area: photo; }
