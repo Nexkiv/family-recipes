@@ -25,6 +25,7 @@
 | 11/28/2026 | Batch 3: scanned 12 recipes (soups, drinks, meatloaf), drafts reviewed against the scans, 8 pages corrected and rescanned (7:09–8:30 PM) | 1.35 |
 | 11/28/2026 | Made the site private: took GitHub Pages down, moved recipes to a private repo, built and deployed the password-gated Cloudflare Worker, rewrote the public repo history without family content, updated the design doc and diagrams (8:31–9:00 PM) | 0.5 |
 | 11/30/2026 | Layout: gold Home tab, page one tab wider, larger key photo, hide empty subtitles (3:53–4:07 PM) | 0.25 |
-| 11/30/2026 | Key photos: matched each recipe's page-1 photo to the family's shared photo album with image matching, checked every match, exported 50 photos without location data (4:07–5:01 PM) | 0.9 |
+| 11/30/2026 | Key photos: matched each recipe's page-1 photo to the family's shared photo album with image matching, checked every match, exported 50 photos without location data (4:07–4:15 and 4:30–5:01 PM) | 0.65 |
+| 11/30/2026 | In-class presentation of the site's UI (4:15–4:30 PM) | 0.25 |
 | 11/30/2026 | Titles kept clear of the corner vines, smaller garland on phones, 5 more key photos after the album finished downloading, deployed (5:01–5:23 PM) | 0.35 |
 | | **Total** | **22.95** |
