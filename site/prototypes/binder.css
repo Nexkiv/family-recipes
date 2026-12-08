@@ -39,7 +39,9 @@ main { --one-tab: calc((50rem - 32px) / 9); width: min(100% - 2rem, 52rem + var(
   .tabs a:not([aria-current]):hover { margin-top: -3px; padding-bottom: calc(0.3rem + 3px); background: #c4cfe3; }
   .tabs li.home a:not([aria-current]):hover { background: #e2cfb3; }
 }
-.tabs a[aria-current="page"] { background: var(--aegean); color: #fff; font-weight: 700; padding-block: 0.44rem 0.36rem; box-shadow: none; }
+/* The current tab is taller than the rest, but it grows upward out of its row (the negative margin
+   matches the extra padding), so the tab rows keep one height whichever tab is current. */
+.tabs a[aria-current="page"] { background: var(--aegean); color: #fff; font-weight: 700; padding-block: 0.44rem 0.36rem; margin-top: -0.16rem; box-shadow: none; }
 .tabs a:focus-visible { outline-offset: -3px; }
 /* Home is a gold tab, set apart from the blue sections; when current it turns deep gold */
 .tabs li.home a { background: #ecdfcc; color: var(--gold-ink); box-shadow: inset 0 -6px 8px -6px rgba(138, 100, 48, 0.3); }
@@ -57,8 +59,9 @@ main { --one-tab: calc((50rem - 32px) / 9); width: min(100% - 2rem, 52rem + var(
   .tabs li.back { grid-row: 1; z-index: 0; margin-bottom: calc(-1 * (var(--behind) + var(--lower))); }
   .tabs li.back + li:not(.back) { grid-column: 2 / span 2; }
   .tabs a { font-size: 0.8rem; padding: 0.3rem 0.2rem 0.26rem; }
-  .tabs a[aria-current="page"] { padding-block: 0.38rem 0.3rem; }
+  .tabs a[aria-current="page"] { padding-block: 0.38rem 0.3rem; margin-top: -0.12rem; }
   .tabs li.back a { padding-bottom: calc(0.26rem + var(--behind)); }
+  .tabs li.back a[aria-current="page"] { margin-top: -0.08rem; } /* a back tab keeps its long base, so it only grows at the top */
   /* a soft edge where the front tabs overlap the back ones */
   .tabs li:not(.back) a { box-shadow: inset 0 -6px 8px -6px rgba(14, 42, 94, 0.22), 0 -1px 3px rgba(14, 42, 94, 0.16); }
   .tabs li:not(.back) a[aria-current="page"] { box-shadow: 0 -1px 3px rgba(14, 42, 94, 0.16); }
