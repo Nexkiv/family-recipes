@@ -22,6 +22,8 @@
     .browse-heading::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 8px; translate: -50% -50%; rotate: 45deg;
       background: #fff; border: 1px solid var(--gold); box-shadow: 0 0 0 4px #fff; }
   </style>
+  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
+  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>

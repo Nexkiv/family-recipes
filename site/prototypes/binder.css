@@ -151,3 +151,11 @@ h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1.1; font-we
 /* While a page's content loads, its card is taller than the screen, so the bottom of the frame never
    shows and then jumps down: a blank card for a moment instead. shared.js loaded() removes the class. */
 .card.loading { min-height: 100vh; min-height: 100lvh; }
+
+/* Moving between pages: a quick crossfade instead of a hard cut (Safari 18.2+, Chrome 126+; other
+   browsers just change pages). Each page opts in with an inline @view-transition rule in its <head>.
+   The header is named, so it holds still while the page fades. The tabs aren't: on phones the back
+   row tucks behind the card, and a named group would be drawn on top of it during the fade. They
+   look the same on both pages, so they read as still anyway. */
+#site-header { view-transition-name: site-header; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }

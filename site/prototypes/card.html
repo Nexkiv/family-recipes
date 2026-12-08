@@ -122,6 +122,8 @@
       .typed.no-photo.no-notes { grid-template-areas: "ing ing" "method method"; }
     }
   </style>
+  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
+  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>
