@@ -29,5 +29,6 @@
 | 11/30/2026 | In-class presentation of the site's UI (4:15–4:30 PM) | 0.25 |
 | 11/30/2026 | Titles kept clear of the corner vines, smaller garland on phones, 5 more key photos after the album finished downloading, deployed (5:01–5:23 PM) | 0.35 |
 | 12/7/2026 | Database: schema built from the ERD (own schema, read-only Worker role, row-level security), loader for all recipes, design review of it with fixes (facet table, time slots, upload protection, certificate checks, tests), ERD v3; started the Supabase setup (10:20–11:05 PM) | 0.75 |
-| 12/8/2026 | Supabase set up and loaded (57 recipes); Worker reads recipes from the database through Hyperdrive with verified TLS, a read-only role and fallback to the bundled files; fixed the page blink (header drawn before first paint, cached assets, crossfade between pages); deployed (1:45–2:46 PM) | 1.0 |
-| | **Total** | **24.7** |
+| 12/8/2026 | Database live: Supabase set up and loaded (57 recipes); Worker reads recipes from the database through Hyperdrive with verified TLS, a read-only role and fallback to the bundled files; deployed and checked on the live site (1:45–2:36 PM) | 0.85 |
+| 12/8/2026 | Page polish: no blink between pages (header and tabs drawn before first paint, cached assets, crossfade), tab marked on recipe pages, blank card while loading, fonts served from the site, tabs keep one height; deployed (2:36–3:01 PM) | 0.4 |
+| | **Total** | **24.95** |
