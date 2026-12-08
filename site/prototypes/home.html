@@ -22,12 +22,15 @@
     .browse-heading::after { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 8px; translate: -50% -50%; rotate: 45deg;
       background: #fff; border: 1px solid var(--gold); box-shadow: 0 0 0 4px #fff; }
   </style>
+  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
+  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>
 
   <main>
     <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
+    <script src="chrome.js?v=dev"></script>
 
     <article class="card browse">
       <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
@@ -50,9 +53,7 @@
   </main>
 
   <script type="module">
-    import { renderChrome, loadRecipes, loadTagFacets, tagDirectory, MOTHER } from "./shared.js?v=dev";
-
-    renderChrome({ page: "home" });
+    import { loadRecipes, loadTagFacets, tagDirectory, MOTHER } from "./shared.js?v=dev";
     document.querySelectorAll("[data-mother]").forEach((n) => (n.textContent = MOTHER));
     const [recipes, facets] = await Promise.all([loadRecipes(), loadTagFacets()]);
     document.getElementById("recipe-count").textContent = String(recipes.length);

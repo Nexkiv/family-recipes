@@ -11,12 +11,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
   <link rel="stylesheet" href="base.css?v=dev">
   <link rel="stylesheet" href="binder.css?v=dev">
+  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
+  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>
 
   <main>
     <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
+    <script src="chrome.js?v=dev"></script>
 
     <article class="card browse">
       <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
@@ -34,13 +37,12 @@
   </main>
 
   <script type="module">
-    import { el, renderChrome, setSection, SECTIONS, loadRecipes, recipeGrid } from "./shared.js?v=dev";
+    import { el, setSection, SECTIONS, loadRecipes, recipeGrid } from "./shared.js?v=dev";
 
     // One binder section: its recipes as Mother's first pages. With no section, the welcome page takes over.
     const section = SECTIONS.find((s) => s.name === new URLSearchParams(location.search).get("s"));
     if (!section) location.replace("home.html");
     else {
-      renderChrome();
       setSection(section.name);
       const recipes = (await loadRecipes()).filter((r) => r.category === section.name);
       document.title = `${section.name} | Karatassos Family Recipes`;

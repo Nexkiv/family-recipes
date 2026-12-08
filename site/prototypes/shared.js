@@ -21,50 +21,14 @@ export const MOTHER = "Mother";
 
 // ---------- Binder chrome: header and section tabs, shared by every page ----------
 
-// The binder's sections in tab order. "back" sections sit in the rear row of tabs on phones.
-export const SECTIONS = [
-  { name: "Sides", back: true }, { name: "Soups", back: true }, { name: "Mains", back: true }, { name: "Breads", back: true },
-  { name: "Cookies" }, { name: "Pies" }, { name: "Cakes" }, { name: "Treats" }, { name: "Drinks" },
-];
+// The binder's sections in tab order, from chrome.js (which draws the header and tabs as the page
+// loads, so they don't blink in after the first paint).
+export const SECTIONS = window.BINDER.SECTIONS;
 export const sectionUrl = (name) => `section.html?s=${encodeURIComponent(name)}`;
 export const tagUrl = (name) => `tags.html?t=${encodeURIComponent(name)}`;
 export const recipeUrl = (slug) => `card.html?r=${encodeURIComponent(slug)}`;
 
-// Fixed markup with no recipe data in it, so innerHTML is safe here.
-const HEADER = `
-<div class="site-inner">
-  <a class="brand" href="home.html" aria-label="Karatassos Family Recipes, home">
-    <!-- Diamond seal, after the seal of the first Karatassos: beaded band, double rule, Greek capital kappa -->
-    <svg viewBox="0 0 56 56" aria-hidden="true">
-      <path d="M28 0.5 L55.5 28 L28 55.5 L0.5 28Z" fill="#0e2a5e"/>
-      <g fill="#b48e67"><circle cx="28.00" cy="4.60" r="0.95"/><circle cx="30.93" cy="7.52" r="0.95"/><circle cx="33.85" cy="10.45" r="0.95"/><circle cx="36.77" cy="13.37" r="0.95"/><circle cx="39.70" cy="16.30" r="0.95"/><circle cx="42.62" cy="19.23" r="0.95"/><circle cx="45.55" cy="22.15" r="0.95"/><circle cx="48.47" cy="25.07" r="0.95"/><circle cx="51.40" cy="28.00" r="0.95"/><circle cx="48.48" cy="30.93" r="0.95"/><circle cx="45.55" cy="33.85" r="0.95"/><circle cx="42.62" cy="36.77" r="0.95"/><circle cx="39.70" cy="39.70" r="0.95"/><circle cx="36.77" cy="42.62" r="0.95"/><circle cx="33.85" cy="45.55" r="0.95"/><circle cx="30.93" cy="48.47" r="0.95"/><circle cx="28.00" cy="51.40" r="0.95"/><circle cx="25.07" cy="48.48" r="0.95"/><circle cx="22.15" cy="45.55" r="0.95"/><circle cx="19.23" cy="42.62" r="0.95"/><circle cx="16.30" cy="39.70" r="0.95"/><circle cx="13.38" cy="36.77" r="0.95"/><circle cx="10.45" cy="33.85" r="0.95"/><circle cx="7.53" cy="30.93" r="0.95"/><circle cx="4.60" cy="28.00" r="0.95"/><circle cx="7.52" cy="25.07" r="0.95"/><circle cx="10.45" cy="22.15" r="0.95"/><circle cx="13.37" cy="19.23" r="0.95"/><circle cx="16.30" cy="16.30" r="0.95"/><circle cx="19.23" cy="13.38" r="0.95"/><circle cx="22.15" cy="10.45" r="0.95"/><circle cx="25.07" cy="7.53" r="0.95"/></g>
-      <path d="M28 8 L48 28 L28 48 L8 28Z M28 11 L45 28 L28 45 L11 28Z" fill="none" stroke="#b48e67" stroke-width="0.9"/>
-      <text x="28" y="34.6" text-anchor="middle" font-family="GFS Didot, serif" font-size="18" fill="#e6cf9f">Κ</text>
-    </svg>
-    <span class="brand-name"><span class="brand-family">Karatassos</span><span class="brand-sub">Family Recipes</span></span>
-  </a>
-  <div class="site-tools">
-  <nav class="site-nav" aria-label="Site">
-    <form method="post" action="/logout"><button type="submit">Sign out</button></form>
-  </nav>
-  <label class="search">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>
-    <input type="search" placeholder="Search recipes" aria-label="Search recipes">
-  </label>
-  </div>
-</div>`;
-
-// Fills <header id="site-header"> and <ul id="tabs">: a gold Home tab, then the binder's sections.
-// `page: "home"` marks the Home tab; call setSection() to mark a section tab.
-export function renderChrome({ page = null } = {}) {
-  document.getElementById("site-header").innerHTML = HEADER;
-  const home = el("a", { href: "home.html", text: "Home" });
-  if (page === "home") home.setAttribute("aria-current", "page");
-  document.getElementById("tabs").replaceChildren(
-    el("li", { class: "back home" }, home),
-    ...SECTIONS.map((s) => el("li", s.back ? { class: "back" } : {}, el("a", { href: sectionUrl(s.name), text: s.name }))));
-}
-
+// Marks a section tab as current (chrome.js already marks Home and section.html?s= from the address).
 export function setSection(name) {
   for (const a of document.querySelectorAll("#tabs li:not(.home) a")) {
     if (a.textContent === name) a.setAttribute("aria-current", "page");

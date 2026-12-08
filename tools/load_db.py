@@ -33,8 +33,8 @@ LOCAL_HOSTS = {None, "", "localhost", "127.0.0.1", "::1"}
 
 
 def sections():
-    """The binder tabs in site order, from SECTIONS in shared.js (the one list of tabs)."""
-    shared = SITE / "prototypes" / "shared.js"
+    """The binder tabs in site order, from SECTIONS in chrome.js (the one list of tabs)."""
+    shared = SITE / "prototypes" / "chrome.js"
     found = re.search(r"SECTIONS = \[(.*?)\];", shared.read_text(), re.S)
     if not found:
         sys.exit(f"SECTIONS not found in {shared}.")

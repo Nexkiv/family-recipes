@@ -199,9 +199,11 @@ function loginPage(next, message = "", status = 200) {
 
 // Cache rules for signed-in responses: pages and recipe data are never stored by the browser
 // (so signing out or a password change really hides them); scans and photos may be reused for a day.
-function cacheFor(path, type) {
+// Styles and scripts whose link carries a deploy version (?v=<hash>, stamped by build_site.py) never
+// change under that address, so the browser keeps them instead of asking again on every page.
+function cacheFor(path, type, search = "") {
   if (/\.(jpe?g|png|webp|svg)$/i.test(path) || type.startsWith("image/")) return "private, max-age=86400";
-  if (/\.(css|js)$/i.test(path)) return "private, no-cache";
+  if (/\.(css|js)$/i.test(path)) return /[?&]v=(?!dev\b)\w+/.test(search) ? "private, max-age=31536000, immutable" : "private, no-cache";
   return "private, no-store";
 }
 
@@ -254,6 +256,6 @@ export default {
     if (path === "/" || path === "/index.html") return redirect("/prototypes/home.html");
 
     const res = (await recipeData(path, env, ctx)) ?? (await env.ASSETS.fetch(request));
-    return withHeaders(res, { "Cache-Control": cacheFor(path, res.headers.get("Content-Type") ?? "") });
+    return withHeaders(res, { "Cache-Control": cacheFor(path, res.headers.get("Content-Type") ?? "", url.search) });
   },
 };
