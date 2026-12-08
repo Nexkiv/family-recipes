@@ -2,3 +2,4 @@ opencv-python-headless
 pillow
 pillow-heif
 numpy
+psycopg[binary]

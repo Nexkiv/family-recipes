@@ -20,7 +20,9 @@ Live (family password required): **https://family-recipes.family-recipes-worker.
 
 ## ERD
 
-![ERD](images/erd-v2.png)
+![ERD](images/erd-v3.png)
+
+Built as `db/schema.sql` (12/7), loaded by `tools/load_db.py`, checked by `tools/test_load_db.py`.
 
 | Decision | Why |
 |---|---|
@@ -29,7 +31,13 @@ Live (family password required): **https://family-recipes.family-recipes-worker.
 | `recipe_tag` many-to-many, with `suggested_by` | Jev can suggest tags; a person confirms them. |
 | `photo.uploaded_by_role`, `photo.deleted_at` | Uploads show right away. Deleting hides a photo and keeps it 30 days to restore. Grader uploads disappear when grader access ends. |
 | `photo.is_key` instead of `recipe.key_photo_id` | Avoids a recipe↔photo foreign-key cycle (partial unique index: one key photo per recipe). |
-| `recipe_embedding` one row per recipe | Recipes are short, so one vector each is enough; `model` makes re-embedding safe. |
+| `facet` table for tag groups | The home page shows groups in a set order; a group is renamed in one row. |
+| Prep / Cook / Wait as columns, each with a note, plus `wait_overnight` | Matches the card's time slots, so rules like "Quick" (not overnight) are plain SQL. |
+| `notes` as `text[]` | Mother's notes are separate paragraphs; order is kept without another table. |
+| `content_hash` on recipe | Reloads replace a recipe's rows, so `updated_at` moves only when its JSON really changed. |
+| `photo.uploaded_by_role = 'owner'` | Key photos loaded from the binder; no site sign-in has this role. |
+| No cascade from recipe to photo | Removing a recipe that has family uploads fails instead of deleting them. |
+| `recipe_embedding` (deferred) | One vector per recipe once "Ask the cookbook" has an embedding service; not built yet. |
 
 ## System design
 
@@ -66,7 +74,7 @@ Live (family password required): **https://family-recipes.family-recipes-worker.
   - Limits: 50 per browser per day, uploads stop at 8 GB, billing alert on.
   - Visibility: no approval step, since everyone uploading has the password.
   - Graders can delete only their own uploads.
-- **Database (to build).** Supabase's public API is off for the recipe tables; only the Worker connects, with a limited database role. The browser never talks to Supabase.
+- **Database (schema built 12/7).** The tables live in their own `cookbook` schema, which Supabase's Data API doesn't expose. Only the Worker connects, as the read-only `cookbook_worker` role, with row-level security on every table. The browser never talks to Supabase. The loader insists on a verified certificate for any remote database.
 - **AI.** Only Claude (transcription) and Jev (tag suggestions) see recipe text. Model output is shown as plain text and tags are checked against the tag list.
 - **Accepted risks.**
   - Rejected requests still count toward the free plan's 100k requests a day; WAF rules can fix that once the site is on a custom domain.
