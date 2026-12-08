@@ -123,7 +123,7 @@ const SECURITY = {
     // the prototype pages keep their scripts and styles inline; tighten with hashes when uploads arrive
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com",
+    "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "object-src 'none'",
@@ -199,11 +199,12 @@ function loginPage(next, message = "", status = 200) {
 
 // Cache rules for signed-in responses: pages and recipe data are never stored by the browser
 // (so signing out or a password change really hides them); scans and photos may be reused for a day.
-// Styles and scripts whose link carries a deploy version (?v=<hash>, stamped by build_site.py) never
-// change under that address, so the browser keeps them instead of asking again on every page.
+// Styles, scripts and fonts whose link carries a deploy version (?v=<hash>, stamped by build_site.py)
+// never change under that address, so the browser keeps them instead of asking again on every page.
 function cacheFor(path, type, search = "") {
+  if (/\.(css|js|woff2)$/i.test(path) && /[?&]v=(?!dev\b)\w+/.test(search)) return "private, max-age=31536000, immutable";
   if (/\.(jpe?g|png|webp|svg)$/i.test(path) || type.startsWith("image/")) return "private, max-age=86400";
-  if (/\.(css|js)$/i.test(path)) return /[?&]v=(?!dev\b)\w+/.test(search) ? "private, max-age=31536000, immutable" : "private, no-cache";
+  if (/\.(css|js|woff2)$/i.test(path)) return "private, no-cache";
   return "private, no-store";
 }
 

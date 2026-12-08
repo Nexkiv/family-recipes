@@ -6,9 +6,11 @@
   <!-- Light-only design: stops Chrome's auto dark mode from inverting the colors -->
   <meta name="color-scheme" content="only light">
   <title>Karatassos Family Recipes</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
+  <!-- The fonts are served from this site (fonts.css); the three every page uses load right away. -->
+  <link rel="preload" href="../assets/fonts/commissioner-latin.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/gfsdidot-latin.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/gfsdidot-greek.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css?v=dev">
   <link rel="stylesheet" href="base.css?v=dev">
   <link rel="stylesheet" href="binder.css?v=dev">
   <style>

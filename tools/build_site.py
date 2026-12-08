@@ -29,13 +29,13 @@ def main():
             shutil.copytree(content / src, DIST / dest, ignore=JUNK, dirs_exist_ok=True)
     build_index.write(DIST / "recipes", content)
 
-    # Stamp script and style links with a hash of this build, so browsers never mix old and new files.
+    # Stamp script, style and font links with a hash of this build, so browsers never mix old and new files.
     digest = hashlib.sha256()
     for f in sorted(p for p in DIST.rglob("*") if p.is_file()):
         digest.update(f.relative_to(DIST).as_posix().encode())
         digest.update(f.read_bytes())
     version = digest.hexdigest()[:8]
-    for f in [*DIST.rglob("*.html"), *DIST.rglob("*.js")]:
+    for f in [*DIST.rglob("*.html"), *DIST.rglob("*.js"), *DIST.rglob("*.css")]:
         text = f.read_text()
         if "?v=dev" in text:
             f.write_text(text.replace("?v=dev", f"?v={version}"))
