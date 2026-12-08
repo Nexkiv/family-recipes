@@ -5,6 +5,8 @@
   "name": "family-recipes",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  // the Postgres driver (postgres.js) needs Node's net and crypto modules
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
@@ -19,6 +21,10 @@
   "ratelimits": [
     { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],
+  // the recipe database (Supabase), reached through Hyperdrive's connection pool. The id isn't a
+  // secret; the connection string with the read-only cookbook_worker password lives in the Hyperdrive
+  // config. For wrangler dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to a local database.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "ab4e1f7f2d464765b699355cc0bfe355" }],
   // request logs are on (recipes viewed may appear); typed passwords are never logged
   "observability": { "enabled": true }
 }

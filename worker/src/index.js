@@ -11,6 +11,11 @@
 // `wrangler secret put` (see tools/password.sh in the content repo), never stored in code.
 //
 // If the secrets are missing or too short, every page answers 503: the site fails closed.
+//
+// Recipe data (recipes/*.json) comes from the database through Hyperdrive (see recipes.js), with
+// the copies bundled at deploy time as the fallback when the database can't be reached.
+
+import { recipeData } from "./recipes.js";
 
 const COOKIE = "__Host-session";
 const SESSION_DAYS = 90;
@@ -203,7 +208,7 @@ function cacheFor(path, type) {
 // ---------- the gate ----------
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
@@ -248,7 +253,7 @@ export default {
     if (method !== "GET" && method !== "HEAD") return plain(405, "Method not allowed", { Allow: "GET, HEAD" });
     if (path === "/" || path === "/index.html") return redirect("/prototypes/home.html");
 
-    const res = await env.ASSETS.fetch(request);
+    const res = (await recipeData(path, env, ctx)) ?? (await env.ASSETS.fetch(request));
     return withHeaders(res, { "Cache-Control": cacheFor(path, res.headers.get("Content-Type") ?? "") });
   },
 };
