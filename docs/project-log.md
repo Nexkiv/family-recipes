@@ -28,4 +28,5 @@
 | 11/30/2026 | Key photos: matched each recipe's page-1 photo to the family's shared photo album with image matching, checked every match, exported 50 photos without location data (4:07–4:15 and 4:30–5:01 PM) | 0.65 |
 | 11/30/2026 | In-class presentation of the site's UI (4:15–4:30 PM) | 0.25 |
 | 11/30/2026 | Titles kept clear of the corner vines, smaller garland on phones, 5 more key photos after the album finished downloading, deployed (5:01–5:23 PM) | 0.35 |
-| | **Total** | **22.95** |
+| 12/7/2026 | Database: schema built from the ERD (own schema, read-only Worker role, row-level security), loader for all recipes, design review of it with fixes (facet table, time slots, upload protection, certificate checks, tests), ERD v3; started the Supabase setup (10:20–11:05 PM) | 0.75 |
+| | **Total** | **23.7** |
