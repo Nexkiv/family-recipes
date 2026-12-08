@@ -26,9 +26,12 @@ export const MOTHER = "Mother";
 export const SECTIONS = window.BINDER.SECTIONS;
 export const sectionUrl = (name) => `section.html?s=${encodeURIComponent(name)}`;
 export const tagUrl = (name) => `tags.html?t=${encodeURIComponent(name)}`;
-export const recipeUrl = (slug) => `card.html?r=${encodeURIComponent(slug)}`;
+// A recipe link carries its section too, so chrome.js can mark the right tab on the first paint.
+export const recipeUrl = (slug, section) =>
+  `card.html?r=${encodeURIComponent(slug)}` + (section ? `&s=${encodeURIComponent(section)}` : "");
 
-// Marks a section tab as current (chrome.js already marks Home and section.html?s= from the address).
+// Marks a section tab as current. chrome.js already marks it from ?s= in the address; a recipe
+// reached without one (an old bookmark) gets its tab marked here once the recipe has loaded.
 export function setSection(name) {
   for (const a of document.querySelectorAll("#tabs li:not(.home) a")) {
     if (a.textContent === name) a.setAttribute("aria-current", "page");
@@ -68,7 +71,7 @@ function thumbnail(src) {
 // A grid of recipes as Mother's first pages. `showSection` labels each with its tab (for tag pages).
 export function recipeGrid(recipes, { showSection = false } = {}) {
   return el("ul", { class: "pages" }, recipes.map((r) =>
-    el("li", {}, el("a", { href: recipeUrl(r.slug) },
+    el("li", {}, el("a", { href: recipeUrl(r.slug, r.category) },
       r.thumb && thumbnail(`../${r.thumb}`),
       el("span", { class: "r-title", text: r.title }),
       showSection && el("span", { class: "r-section", text: r.category })))));

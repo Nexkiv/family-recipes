@@ -49,9 +49,9 @@
   }
 
   // Mark the current tab from the address alone, so it is right on the first paint too: Home on
-  // home.html, a section on section.html?s=... (a recipe page marks its section once it has loaded).
+  // home.html, a section from ?s= on a section page or a recipe page (recipe links carry it).
   const page = location.pathname.split("/").pop();
-  const section = page === "section.html" ? new URLSearchParams(location.search).get("s") : null;
+  const section = new URLSearchParams(location.search).get("s");
 
   document.getElementById("site-header").innerHTML = HEADER;
   document.getElementById("tabs").replaceChildren(
