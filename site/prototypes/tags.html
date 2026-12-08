@@ -11,8 +11,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=GFS+Didot&display=swap">
   <link rel="stylesheet" href="base.css?v=dev">
   <link rel="stylesheet" href="binder.css?v=dev">
-  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
-  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>
@@ -21,7 +19,7 @@
     <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
     <script src="chrome.js?v=dev"></script>
 
-    <article class="card browse">
+    <article class="card browse loading">
       <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
       <img class="corner c-tr" src="../assets/ornaments/corner-tall.svg" alt="">
       <img class="corner c-bl" src="../assets/ornaments/corner.svg" alt="">
@@ -37,7 +35,7 @@
   </main>
 
   <script type="module">
-    import { loadRecipes, recipeGrid, SECTIONS } from "./shared.js?v=dev";
+    import { loadRecipes, recipeGrid, SECTIONS, loaded } from "./shared.js?v=dev";
 
     // tags.html?t=Greek: that tag's recipes across all sections. The tag list itself is on the home page.
     const tag = new URLSearchParams(location.search).get("t");
@@ -51,6 +49,7 @@
       document.getElementById("heading").textContent = tag;
       document.getElementById("count").textContent = `${tagged.length} ${tagged.length === 1 ? "recipe" : "recipes"}`;
       document.getElementById("body").replaceChildren(recipeGrid(tagged, { showSection: true }));
+      loaded();
     }
   </script>
 </body>

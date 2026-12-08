@@ -122,8 +122,6 @@
       .typed.no-photo.no-notes { grid-template-areas: "ing ing" "method method"; }
     }
   </style>
-  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
-  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
 </head>
 <body>
   <header class="site no-print" id="site-header"></header>
@@ -132,7 +130,7 @@
     <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
     <script src="chrome.js?v=dev"></script>
 
-    <article class="card">
+    <article class="card loading">
       <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
       <img class="corner c-tr" src="../assets/ornaments/corner-tall.svg" alt="">
       <img class="corner c-bl" src="../assets/ornaments/corner.svg" alt="">
@@ -187,9 +185,10 @@
   <div class="print-original" data-field="printScans" aria-hidden="true"></div>
 
   <script type="module">
-    import { renderRecipe, setSection } from "./shared.js?v=dev";
+    import { renderRecipe, setSection, loaded } from "./shared.js?v=dev";
     const recipe = await renderRecipe();
     setSection(recipe.category);
+    loaded();
 
     const views = { typed: document.getElementById("typed"), original: document.getElementById("original") };
     const track = document.querySelector(".vs-track");

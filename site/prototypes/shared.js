@@ -32,6 +32,10 @@ export const recipeUrl = (slug, section) =>
 
 // Marks a section tab as current. chrome.js already marks it from ?s= in the address; a recipe
 // reached without one (an old bookmark) gets its tab marked here once the recipe has loaded.
+// The card starts taller than the screen (class "loading") so its bottom edge doesn't show and
+// then jump down while the content loads; call this once the page's content is in.
+export const loaded = () => document.querySelector(".card.loading")?.classList.remove("loading");
+
 export function setSection(name) {
   for (const a of document.querySelectorAll("#tabs li:not(.home) a")) {
     if (a.textContent === name) a.setAttribute("aria-current", "page");
