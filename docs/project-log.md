@@ -31,4 +31,5 @@
 | 12/7/2026 | Database: schema built from the ERD (own schema, read-only Worker role, row-level security), loader for all recipes, design review of it with fixes (facet table, time slots, upload protection, certificate checks, tests), ERD v3; started the Supabase setup (10:20–11:05 PM) | 0.75 |
 | 12/8/2026 | Database live: Supabase set up and loaded (57 recipes); Worker reads recipes from the database through Hyperdrive with verified TLS, a read-only role and fallback to the bundled files; deployed and checked on the live site (1:45–2:36 PM) | 0.85 |
 | 12/8/2026 | Page polish: no blink between pages (header and tabs drawn before first paint, cached assets, crossfade), tab marked on recipe pages, blank card while loading, fonts served from the site, tabs keep one height; deployed (2:36–3:01 PM) | 0.4 |
-| | **Total** | **24.95** |
+| 12/11/2026 | Final report: drafted every section, demo GIF from my screen recording (checked frame by frame for private content), class post link, my reasons and lessons learned; grader password set and shared in Canvas (7:38–8:20 AM) | 0.7 |
+| | **Total** | **25.65** |
