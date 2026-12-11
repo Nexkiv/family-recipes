@@ -24,7 +24,9 @@ My mother's handwritten recipe binder as a private website: each recipe is typed
 
 ## Demo
 
-✏️ GIF to come: home → a binder section → a recipe → the original page → print.
+Signing in, moving between the binder's pages, the typed recipe and Mother's original page, and printing the original (28 s, no sound).
+
+![Demo: sign in, browse, open a recipe, switch to the original page and print it](images/demo.gif)
 
 ## What's built
 
@@ -81,6 +83,6 @@ I set the direction and reviewed every transcription. Secrets stayed with me: pa
 
 ## Links
 
-- Class channel post: ✏️
-- Sharing as an example for future students: ✏️ *yes, share* / *no, don't share*
+- [Class channel post](https://teams.microsoft.com/l/message/19:300a7be927c641e594f055f5a835fbe8@thread.tacv2/1796950372562?tenantId=c6fc6e9b-51fb-48a8-b779-9ee564b40413&groupId=b86c5bcb-e75f-451a-ae35-ed8e1c660524&parentMessageId=1796950372562&teamName=CS%20452%20(Fall%202026)%20002&channelName=Report%20-%20Final%20Project&createdTime=1796950372562) (CS 452 Teams, Report - Final Project)
+- Sharing as an example for future students: **yes, share.** The recipes are private and kept out of this repo, so there's little to see here beyond the code, the docs and the one recipe shown above.
 - [Initial design](initial-design.md) · [Project log](project-log.md) (≈ 25 hours so far)
