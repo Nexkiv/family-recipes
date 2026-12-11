@@ -40,11 +40,9 @@ Signing in, moving between the binder's pages, the typed recipe and Mother's ori
 
 ## What I learned
 
-1. **Privacy is easier to design in than to add later.** Making a public repo private meant splitting code from content, rewriting git history and asking search engines and archives to drop old copies. A copy that has been public stays out there.
-2. **Connection poolers change how Postgres behaves.** Per-session settings such as `search_path` don't survive Supavisor or Hyperdrive, so every query names its schema. Supabase's direct host is IPv6-only, so the session pooler is the way in from a home network. The Worker's password is set as a SCRAM hash, so the plain text never reaches the server.
-3. **Let the database shape the data.** Postgres builds the same JSON the pages already read (`json_build_object`, window functions for ingredient groups), so the front end didn't change at all, and the Worker's 10 ms CPU limit isn't a problem.
-4. **"Blinking" pages were a first-paint problem.** The header was drawn by a script after the first paint. Drawing it during parsing, caching versioned files permanently and self-hosting the fonts fixed it. Cross-document view transitions only worked when the opt-in was inline in each page.
-5. ✏️ (optional, in my words)
+1. **Agentic coding is surprisingly poor at designing UI.** While Claude or other agentic tools can make a working UI that looks professional, it also very clearly looks like an AI-generated page. This was a problem because I wanted my page to look unique, like a family recipe book instead of an AI-generated business page. The hardest part was the SVG embellishments: even though I had physical scans of the leaves I wanted to use, it took me 20 passes with different AI models to generate and adjust the shapes so they would look good on the digital page in every viewing format.
+2. ✏️
+3. ✏️
 
 ## AI in the project
 
