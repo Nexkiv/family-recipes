@@ -68,7 +68,7 @@ I set the direction and reviewed every transcription. Secrets stayed with me: pa
 
 ## Why this project
 
-✏️ (in my words) My mother's binder holds the family's recipes, many of them Greek, in her handwriting. I want the family to be able to find and cook them anywhere without losing the original pages.
+I chose this project because I wanted to use my understanding of databases, web design and agentic, AI-augmented development to make my mother's recipes easy for my family to reach. My mother has done an amazing job of writing out all the family recipes by hand, so she could give a copy to each member of the family. I wanted to extend that further, so that even when one of us is somewhere without our copy of the cookbook, we can still get to the recipes. I'm excited to present this site to my siblings as my Christmas present to them this year.
 
 ## Architecture notes
 
