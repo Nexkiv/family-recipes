@@ -41,7 +41,7 @@ Signing in, moving between the binder's pages, the typed recipe and Mother's ori
 ## What I learned
 
 1. **Agentic coding is surprisingly poor at designing UI.** While Claude or other agentic tools can make a working UI that looks professional, it also very clearly looks like an AI-generated page. This was a problem because I wanted my page to look unique, like a family recipe book instead of an AI-generated business page. The hardest part was the SVG embellishments: even though I had physical scans of the leaves I wanted to use, it took me 20 passes with different AI models to generate and adjust the shapes so they would look good on the digital page in every viewing format.
-2. ✏️
+2. **Involving customers in the loop helps you find missing functionality.** When I built the first draft of the page, I expected its functionality to be intuitive and the feedback to be mostly aesthetic. I was wrong. When people use a web page or web app, they bring their own preconceptions of how it should work. My brother's and father's feedback led to a Home tab being added, and my mother's feedback led to a shift in the site's security and accessibility. There were also cosmetic changes, such as shorter tabs and removing the counts next to the tags, but the customers, at least the ones I worked with, mostly gave UX feedback.
 3. ✏️
 
 ## AI in the project
