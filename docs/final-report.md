@@ -1,0 +1,86 @@
+# Final report: Karatassos Family Recipes
+
+> **Draft, 12/11.** Work continues past the due date (with permission). Sections marked ✏️ are still to be written in my own words.
+
+## Summary
+
+My mother's handwritten recipe binder as a private website: each recipe is typed into a searchable card that follows the layout of her page, next to the original handwritten scan you can view or print. 57 recipes (96 scanned pages) are live behind a family password, served from a Postgres database.
+
+**Live:** https://family-recipes.family-recipes-worker.workers.dev (graders: password in the Canvas submission comment)
+
+| Mother's page | Typed recipe card | On a phone |
+|---|---|---|
+| ![Mother's handwritten tzatziki page](images/original-page.jpg) | ![Typed tzatziki recipe card](images/recipe-card.jpg) | ![Recipe card on a phone](images/recipe-card-phone.jpg) |
+
+## Diagrams
+
+**System design.** Built: the Worker gate, Supabase, the content repo and the ingest pipeline. Planned: photo uploads to R2 and Jev tag suggestions.
+
+![System design](images/system-design-v2.png)
+
+**ERD** (`db/schema.sql`). Built, except `recipe_embedding` (planned).
+
+![ERD](images/erd-v3.png)
+
+## Demo
+
+✏️ GIF to come: home → a binder section → a recipe → the original page → print.
+
+## What's built
+
+| Area | What |
+|---|---|
+| Content | 57 recipes from 96 scanned pages; 51 key photos matched from the family's shared photo album by image matching |
+| Pages | Welcome page with the tag list, 9 binder-section tabs, tag pages, recipe card with a typed/original switch and a print button |
+| Privacy | Everything behind one family password; the recipes live in a private repo, and the public repo's history was rewritten to remove them |
+| Database | Supabase Postgres in its own schema; the Worker reads it through Cloudflare Hyperdrive as a read-only role |
+| Tooling | Scan ingest, recipe loader, deploy guard, a check that keeps private words out of the public repo, loader tests |
+
+## What I learned
+
+1. **Privacy is easier to design in than to add later.** Making a public repo private meant splitting code from content, rewriting git history and asking search engines and archives to drop old copies. A copy that has been public stays out there.
+2. **Connection poolers change how Postgres behaves.** Per-session settings such as `search_path` don't survive Supavisor or Hyperdrive, so every query names its schema. Supabase's direct host is IPv6-only, so the session pooler is the way in from a home network. The Worker's password is set as a SCRAM hash, so the plain text never reaches the server.
+3. **Let the database shape the data.** Postgres builds the same JSON the pages already read (`json_build_object`, window functions for ingredient groups), so the front end didn't change at all, and the Worker's 10 ms CPU limit isn't a problem.
+4. **"Blinking" pages were a first-paint problem.** The header was drawn by a script after the first paint. Drawing it during parsing, caching versioned files permanently and self-hosting the fonts fixed it. Cross-document view transitions only worked when the opt-in was inline in each page.
+5. ✏️ (optional, in my words)
+
+## AI in the project
+
+| Where | How |
+|---|---|
+| Transcription | Claude drafts each recipe from the scan. I check every one against the page, annotate the paper and rescan it, and the draft is corrected. Rules for what not to type (glued-on older cards, clippings, family notes) came out of that review |
+| Tags | Claude drafted tags from a fixed vocabulary that I reviewed. Planned: Jev (TypeSafe AI) suggests tags, with ≥ 0.9 applied automatically, except diet and allergy tags, which a person always confirms |
+| Search | "Ask the cookbook" (RAG over the recipes) is planned. Recipe text only goes to Claude and Jev, so the embedding service is still undecided |
+| Safety | AI output is shown only as text, and tags must come from the vocabulary |
+
+## How I used AI to build it
+
+Claude Code (Opus) was my pair programmer for the whole project:
+- planning, with every decision written down before building;
+- writing the Worker, the tools and the schema;
+- design reviews and an OWASP pass, where reviewer agents read the code cold;
+- drawing and updating the Lucid diagrams;
+- matching the album photos.
+
+I set the direction and reviewed every transcription. Secrets stayed with me: passwords and keys were set in my own terminal and never passed through the AI.
+
+## Why this project
+
+✏️ (in my words) My mother's binder holds the family's recipes, many of them Greek, in her handwriting. I want the family to be able to find and cook them anywhere without losing the original pages.
+
+## Architecture notes
+
+| Topic | How it's handled |
+|---|---|
+| **Authentication** | One family sentence (capitals and spacing ignored) and a separate grader sentence with an end date at most 60 days out, both Worker secrets. The sign-in cookie is signed with HMAC and lasts 90 days; changing a password signs that group out. Form posts must come from the site itself, and the site refuses to run without its secrets |
+| **Authorization (data)** | The Supabase Data API is off. The Worker connects as `cookbook_worker`, which can only read and has row-level security on every table, a 5-second query limit and 20 connections at most. Hyperdrive checks Supabase's certificate |
+| **Failover** | If the database can't be reached, the Worker serves the copies of the recipe data bundled at the last deploy, so the site keeps working without the latest changes. Every fallback is logged. Tested by stopping the database |
+| **Scaling** | Cloudflare's edge serves the pages, and Hyperdrive pools the database connections. Free tiers: 100k requests a day on Workers, 500 MB on Supabase. The family is a few dozen people, so the limits are far away; images would move to R2 if the bundle outgrows static assets |
+| **Performance** | Postgres builds each page's JSON in one query. Versioned CSS, JS and fonts are cached permanently. The header is drawn before the first paint, and the fonts are self-hosted and preloaded |
+| **Concurrency** | Readers never block. The loader rewrites all recipes in one transaction, so readers see the old data or the new, never a mix (MVCC). For uploads, unique constraints stop the same photo being stored twice and allow one key photo per recipe |
+
+## Links
+
+- Class channel post: ✏️
+- Sharing as an example for future students: ✏️ *yes, share* / *no, don't share*
+- [Initial design](initial-design.md) · [Project log](project-log.md) (≈ 25 hours so far)

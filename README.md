@@ -6,7 +6,7 @@ Mother's handwritten recipe binder as a website: typed recipes you can search, p
 
 The recipes themselves are private: they live in a separate private repo (`family-recipes-content`) and are only served behind the password. This repo is the code.
 
-CS 452 (BYU, Fall 2026) final project. [Initial design](docs/initial-design.md) · [Project log](docs/project-log.md)
+CS 452 (BYU, Fall 2026) final project. [Final report (draft)](docs/final-report.md) · [Initial design](docs/initial-design.md) · [Project log](docs/project-log.md)
 
 | Path | What |
 |---|---|
