@@ -1,7 +1,5 @@
 # Final report: Karatassos Family Recipes
 
-> **Draft, 12/11.** Work continues past the due date (with permission). Sections marked ✏️ are still to be written in my own words.
-
 ## Summary
 
 My mother's handwritten recipe binder as a private website: each recipe is typed into a searchable card that follows the layout of her page, next to the original handwritten scan you can view or print. 57 recipes (96 scanned pages) are live behind a family password, served from a Postgres database.
