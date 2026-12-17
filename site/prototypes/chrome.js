@@ -33,7 +33,7 @@
     <form method="post" action="/logout"><button type="submit">Sign out</button></form>
   </nav>
   <div class="search" role="search">
-    ${SEARCH_ICON}
+    <span class="search-diamond" aria-hidden="true"></span>
     <input type="search" id="search-box" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off"
       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-box-list">
     <div class="search-panel" id="search-panel" hidden></div>

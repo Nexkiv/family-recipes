@@ -9,67 +9,107 @@ body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e
 .brand-name { display: grid; line-height: 1.1; }
 .brand-family { font: 1.7rem/1 "GFS Didot", serif; letter-spacing: 0.01em; }
 .brand-sub { font-size: 0.85rem; font-weight: 500; color: var(--gold-ink); letter-spacing: 0.04em; margin-top: 0.2rem; }
+/* The header search box: a chamfered frame (see "Search" below); phones use the button instead. */
 .search { position: relative; }
-.search input { font: 0.95rem "Commissioner", sans-serif; width: 15rem; padding: 0.55rem 0.9rem 0.55rem 2.2rem; border: 1px solid #cfd6e4; border-radius: 999px; background: #f6f8fb; color: var(--ink); }
-.search input:focus { outline: 2px solid var(--royal); outline-offset: 1px; background: #fff; }
-.search svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--muted); }
+.search input { width: 15rem; padding: 0 0.3rem 0 1.25rem; }
+.search-diamond { position: absolute; left: 1.05rem; top: 50%; translate: 0 -50%; width: 9px; height: 9px; rotate: 45deg;
+  border: 1.5px solid var(--gold); pointer-events: none; }
 @media (max-width: 640px) { .search { display: none; } }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---------- Search (search.js) ----------
-   Under the header box on wider screens; in a full-screen sheet on phones. Each result is a small
-   page-1 thumbnail (a sheet of paper, like the section grids), the title, its section, and why it
-   matched. */
+   Art Deco, after the typed/original switch and the tag lozenges: every search surface is a
+   chamfered frame (45° corners) with a double gold rule, and the chosen result is a smaller
+   chamfered panel in parchment and gold, so it echoes the frame's corners. Each result is a small
+   page-1 thumbnail, the title, its section, and why it matched. Under the header box on wider
+   screens; in a full-screen sheet on phones. The frame is one SVG drawn as a 9-slice border image,
+   so its corners stay 45° at any size. */
+:root {
+  --deco-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M9.5 .5H20.5L29.5 9.5V20.5L20.5 29.5H9.5L.5 20.5V9.5Z' fill='%23fff' stroke='%23b48e67'/%3E%3Cpath d='M10.24 3.5H19.76L26.5 10.24V19.76L19.76 26.5H10.24L3.5 19.76V10.24Z' fill='none' stroke='%23b48e67'/%3E%3C/svg%3E");
+  --deco-frame-focus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M9.5 .5H20.5L29.5 9.5V20.5L20.5 29.5H9.5L.5 20.5V9.5Z' fill='%23fff' stroke='%238a6430' stroke-width='1.5'/%3E%3Cpath d='M10.24 3.5H19.76L26.5 10.24V19.76L19.76 26.5H10.24L3.5 19.76V10.24Z' fill='none' stroke='%238a6430'/%3E%3C/svg%3E");
+  --deco-cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+.search input, .search-sheet-bar input, .search-page-form input {
+  appearance: none; -webkit-appearance: none; font: 0.95rem/1.4 "Commissioner", sans-serif; color: var(--ink); background: none;
+  border: 12px solid transparent; border-image: var(--deco-frame) 12 fill / 12px; border-radius: 0; }
+/* focus: the frame's gold deepens (the box is the obvious place the cursor is; no square ring around a chamfer) */
+.search input:focus, .search-sheet-bar input:focus, .search-page-form input:focus { outline: none; border-image-source: var(--deco-frame-focus); }
+
+/* the browser's clear button, drawn in gold to match (it's blue by default) */
+.search input::-webkit-search-cancel-button, .search-sheet-bar input::-webkit-search-cancel-button, .search-page-form input::-webkit-search-cancel-button {
+  -webkit-appearance: none; width: 12px; height: 12px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='%238a6430' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+
 .search-panel { position: absolute; z-index: 40; top: calc(100% + 0.5rem); right: 0; width: min(25rem, 90vw);
-  max-height: min(34rem, 75vh); overflow-y: auto; background: #fff; border: 1px solid #dbe1ec; border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(14, 42, 94, 0.16); }
-.search-list { padding: 0.35rem; }
-.search-hit { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.75rem; align-items: center; padding: 0.45rem 0.55rem;
-  border-radius: 8px; text-decoration: none; color: var(--ink); }
-.search-hit img { width: 2.6rem; height: auto; aspect-ratio: 60 / 78; object-fit: cover; border: 1px solid #e6dccd;
-  box-shadow: 0 1px 2px rgba(80, 60, 30, 0.12); background: #fbf8f2; }
-.search-hit-noimg { width: 2.6rem; aspect-ratio: 60 / 78; border: 1px solid #e6dccd; background: #fbf8f2; }
+  max-height: min(34rem, 75vh); overflow-y: auto; border: 12px solid transparent; border-image: var(--deco-frame) 12 fill / 12px;
+  filter: drop-shadow(0 10px 22px rgba(14, 42, 94, 0.16)); }
+.search-list { padding: 0; }
+.search-hit { position: relative; display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.75rem; align-items: center; padding: 0.55rem 0.8rem;
+  text-decoration: none; color: var(--ink); }
+.search-hit + .search-hit { border-top: 1px solid #efe6d8; }
+.search-hit > img, .search-hit > .search-hit-noimg, .search-hit > .search-hit-text { position: relative; z-index: 1; }
+.search-hit img, .search-hit-noimg { width: 2.6rem; aspect-ratio: 60 / 78; background: #fbf8f2;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
+.search-hit img { height: auto; object-fit: cover; }
 .search-hit-text { display: grid; line-height: 1.3; min-width: 0; }
 .search-hit-title { font-weight: 600; color: var(--aegean); }
 .search-hit-section { font-size: 0.8rem; font-weight: 600; color: var(--gold-ink); }
 .search-hit-why { font-size: 0.82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.search-hit:hover, .search-hit[aria-selected="true"], .search-all:hover, .search-all[aria-selected="true"] { background: #eef2f8; }
-.search-all { display: block; margin-top: 0.2rem; padding: 0.55rem; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; }
+/* the chosen (or hovered) result: a small chamfered panel, gold outline and parchment fill */
+.search-hit:hover::before, .search-hit[aria-selected="true"]::before, .search-all:hover::before, .search-all[aria-selected="true"]::before,
+.search-hit:hover::after, .search-hit[aria-selected="true"]::after, .search-all:hover::after, .search-all[aria-selected="true"]::after {
+  content: ""; position: absolute; clip-path: var(--deco-cut); }
+.search-hit:hover::before, .search-hit[aria-selected="true"]::before, .search-all:hover::before, .search-all[aria-selected="true"]::before {
+  inset: 2px 3px; background: var(--gold); }
+.search-hit:hover::after, .search-hit[aria-selected="true"]::after, .search-all:hover::after, .search-all[aria-selected="true"]::after {
+  inset: 3px 4px; background: #f8f2e8; }
+.search-hit:hover, .search-hit[aria-selected="true"], .search-hit:hover + .search-hit, .search-hit[aria-selected="true"] + .search-hit {
+  border-top-color: transparent; }
+.search-all { position: relative; display: block; margin-top: 0.2rem; padding: 0.6rem; text-align: center; font-weight: 600; text-decoration: none; }
+.search-all { isolation: isolate; } .search-all::before, .search-all::after { z-index: -1; } /* the highlight stays behind its text */
 .search-hint, .search-empty { margin: 0; padding: 0.8rem 0.9rem; color: var(--muted); }
 .search-empty p { margin: 0 0 0.4rem; }
 .search-try { font: inherit; font-weight: 600; color: var(--royal); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-.search-notice { margin: 0; padding: 0.55rem 0.9rem 0.7rem; font-size: 0.75rem; color: var(--muted); border-top: 1px solid #eef1f6; }
+/* the notice sits under a fine gold rule with a diamond, like the divider before Mother's notes */
+.search-notice { position: relative; margin: 0.4rem 0 0; padding: 0.7rem 0.6rem 0.2rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
+.search-notice::before { content: ""; position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold) 80%, transparent); }
+.search-notice::after { content: ""; position: absolute; top: 0; left: 50%; width: 7px; height: 7px; translate: -50% -50%; rotate: 45deg;
+  background: #fff; border: 1px solid var(--gold); }
 
 /* phones: a search button in the header opens the sheet */
 .search-open { display: none; }
 @media (max-width: 640px) {
-  .search-open { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid #cfd6e4; border-radius: 999px;
-    background: #f6f8fb; color: var(--aegean); cursor: pointer; }
-  .search-open svg { width: 18px; height: 18px; }
+  .search-open { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--aegean); cursor: pointer;
+    background: none; border: 12px solid transparent; border-image: var(--deco-frame) 12 fill / 12px; }
+  .search-open svg { width: 17px; height: 17px; }
 }
 .search-sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; }
 .search-sheet::backdrop { background: rgba(14, 42, 94, 0.25); }
-.search-sheet-bar { position: sticky; top: 0; display: flex; gap: 0.6rem; padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #dbe1ec; }
-.search-sheet-bar input { flex: 1; min-width: 0; font: 1rem "Commissioner", sans-serif; padding: 0.6rem 0.9rem; border: 1px solid #cfd6e4;
-  border-radius: 999px; background: #f6f8fb; color: var(--ink); }
-.search-close { font: 600 0.95rem "Commissioner", sans-serif; color: var(--royal); background: none; border: 0; cursor: pointer; }
-.search-sheet-panel .search-list { padding: 0.5rem 0.6rem; }
+.search-sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; background: #fff; }
+.search-sheet-bar::after { content: ""; position: absolute; left: 1rem; right: 1rem; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 15%, var(--gold) 85%, transparent); }
+.search-sheet-bar input { flex: 1; min-width: 0; font-size: 1rem; padding: 0.1rem 0.4rem; }
+.search-close { font: 600 0.95rem "Commissioner", sans-serif; color: var(--gold-ink); background: none; border: 0; cursor: pointer; }
+.search-sheet-panel .search-list { padding: 0.5rem 0.8rem; }
+.search-sheet-panel .search-notice { margin: 0.4rem 0.8rem 0; }
 
-/* the results page (search.html) */
-.search-page-form { display: flex; gap: 0.6rem; max-width: 34rem; margin: 1.25rem auto 0; }
-.search-page-form input { flex: 1; min-width: 0; font: 1.05rem "Commissioner", sans-serif; padding: 0.7rem 1rem; border: 1px solid #cfd6e4;
-  border-radius: 999px; background: #f6f8fb; color: var(--ink); }
-.search-page-form button { font: 600 1rem "Commissioner", sans-serif; padding: 0.7rem 1.2rem; border: 0; border-radius: 999px;
-  color: #fff; background: var(--aegean); cursor: pointer; }
+/* the results page (search.html): the same frame, and a chamfered navy button */
+.search-page-form { display: flex; align-items: center; gap: 0.6rem; max-width: 34rem; margin: 1.25rem auto 0; }
+.search-page-form input { flex: 1; min-width: 0; font-size: 1.05rem; padding: 0.15rem 0.5rem; }
+.search-page-form button { font: 600 1rem "Commissioner", sans-serif; padding: 0.75rem 1.3rem; border: 0; color: #fff; background: var(--aegean);
+  cursor: pointer; clip-path: var(--deco-cut); }
+.search-page-form button:focus-visible { outline: none; background: var(--royal); box-shadow: inset 0 0 0 2px #e6cf9f; }
 .search-page-status { max-width: 34rem; margin: 1rem auto 0.4rem; color: var(--muted); text-align: center; }
 .search-results { max-width: 34rem; margin: 0 auto; }
 .search-page-list { list-style: none; margin: 0; padding: 0; }
-.search-page-list li + li { border-top: 1px solid #eef1f6; }
+.search-page-list li + li { border-top: 1px solid #efe6d8; }
+.search-page-list li:hover + li, .search-page-list li:has(.search-hit:hover) + li { border-top-color: transparent; }
 .search-page-list .search-hit { grid-template-columns: 3.4rem 1fr; padding: 0.7rem 0.5rem; }
 .search-page-list .search-hit img { width: 3.4rem; }
 .search-page-list .search-hit-why { white-space: normal; }
 .search-results .search-empty { text-align: center; }
-.card > .search-notice { max-width: 34rem; margin: 1.5rem auto 0; border: 0; text-align: center; }
+.card > .search-notice { max-width: 34rem; margin: 1.5rem auto 0; }
 
 /* The page is one tab wider than the 52rem card it started as, so the gold Home tab fits without
    narrowing the section tabs: one tab = (52rem - 2rem of row padding - 8 gaps of 4px) / 9. */
@@ -166,7 +206,7 @@ h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1.1; font-we
 .site-nav button { font: inherit; font-weight: 600; color: var(--aegean); background: none; border: 0; padding: 0.2rem 0; cursor: pointer;
   transition: color 0.15s; }
 .site-nav button:hover { color: var(--gold-ink); }
-@media (max-width: 640px) { .site-tools { gap: 0; } .site-nav { gap: 1rem; } .brand-family { font-size: 1.45rem; } .brand svg { width: 44px; height: 44px; } }
+@media (max-width: 640px) { .site-tools { gap: 1.1rem; } .site-nav { gap: 1rem; } .brand-family { font-size: 1.45rem; } .brand svg { width: 44px; height: 44px; } }
 
 /* ---------- Tags: gold outlined lozenges with 45-degree points, like the view switch ---------- */
 .tags { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0; margin: 0; }
