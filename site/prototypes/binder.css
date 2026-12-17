@@ -11,7 +11,7 @@ body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e
 .brand-sub { font-size: 0.85rem; font-weight: 500; color: var(--gold-ink); letter-spacing: 0.04em; margin-top: 0.2rem; }
 /* The header search box: a chamfered frame (see "Search" below); phones use the button instead. */
 .search { position: relative; }
-.search input { width: 15rem; padding: 0 0.3rem 0 1.8rem; } /* room for the diamond, then a clear gap before the text */
+.search input { width: 15rem; padding: 0 0.3rem 0 1.45rem; } /* room for the diamond, then about the gap it has on its other side */
 .search-diamond { position: absolute; left: 1.05rem; top: 50%; translate: 0 -50%; width: 9px; height: 9px; rotate: 45deg;
   border: 1.5px solid var(--gold); pointer-events: none; }
 @media (max-width: 640px) { .search { display: none; } }
