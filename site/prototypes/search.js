@@ -88,7 +88,7 @@ export function errorState(err) {
  * Wires an input to a panel of results. `panel` receives the list, a status line for screen
  * readers and the notice. Used for the header dropdown and the phone sheet.
  */
-function attach(input, panel, { limit, alwaysOpen = false }) {
+function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} }) {
   const list = el("div", { class: "search-list", role: "listbox", id: `${input.id}-list`, "aria-label": "Recipes" });
   const status = el("p", { class: "search-status", role: "status" });
   panel.replaceChildren(list, status, el("p", { class: "search-notice", text: NOTICE }));
@@ -140,6 +140,14 @@ function attach(input, panel, { limit, alwaysOpen = false }) {
     status.textContent = `${results.length} ${results.length === 1 ? "recipe" : "recipes"} found.`;
   }
 
+  // Moving on (Enter, or opening a result): close first, so the panel doesn't linger over the next page.
+  function leave() {
+    clearTimeout(pauseTimer);
+    open(false);
+    input.blur();
+    onLeave();
+  }
+
   function start() {
     if (idx || failure) return;
     loadSearch().then((i) => { idx = i; render(); }, (err) => { failure = err; render(); });
@@ -163,9 +171,9 @@ function attach(input, panel, { limit, alwaysOpen = false }) {
       if (chosen) { chosen.click(); return; }
       const q = input.value.trim();
       if (q.length >= MIN_QUERY) {
-        clearTimeout(pauseTimer);
         logSearch(q, results, "enter");
-        location.href = resultsUrl(q);
+        leave();
+        location.href = resultsUrl(q); // on search.html this only changes #q, and the page follows it
       }
     } else if (e.key === "Escape" && !alwaysOpen) {
       if (!panel.hidden) { open(false); e.preventDefault(); }
@@ -174,9 +182,14 @@ function attach(input, panel, { limit, alwaysOpen = false }) {
   // Opening a result, by click, middle-click or a long-press "open in new tab", counts as a click.
   const chose = (e) => {
     const hit = e.target.closest(".search-hit");
-    if (hit) { clearTimeout(pauseTimer); logSearch(input.value, results, "click", hit.dataset.slug); }
+    if (!hit) return;
+    clearTimeout(pauseTimer);
+    logSearch(input.value, results, "click", hit.dataset.slug);
+    // a plain click opens it here; a new tab (middle-click, cmd-click) leaves the search open
+    if (e.type === "click" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) leave();
   };
   list.addEventListener("click", chose);
+  list.addEventListener("click", (e) => { if (e.target.closest(".search-all") && !(e.metaKey || e.ctrlKey)) leave(); });
   list.addEventListener("auxclick", chose);
   list.addEventListener("contextmenu", chose);
   // Keep focus in the box while using the panel, so it doesn't close before a click lands.
@@ -185,6 +198,8 @@ function attach(input, panel, { limit, alwaysOpen = false }) {
   root.addEventListener("focusout", (e) => {
     if (!root.contains(e.relatedTarget)) setTimeout(() => { if (!root.contains(document.activeElement)) open(false); });
   });
+  // Back to this page from the browser's page cache: the search was left open; close it.
+  addEventListener("pageshow", (e) => { if (e.persisted) { open(false); onLeave(); } });
   return { input, render, start };
 }
 
@@ -198,7 +213,7 @@ function sheet() {
   const dialog = el("dialog", { class: "search-sheet", "aria-label": "Search recipes" },
     el("div", { class: "search-sheet-bar" }, input, close), panel);
   document.body.append(dialog);
-  const live = attach(input, panel, { limit: 12, alwaysOpen: true });
+  const live = attach(input, panel, { limit: 12, alwaysOpen: true, onLeave: () => dialog.open && dialog.close() });
   close.addEventListener("click", () => dialog.close());
   return { dialog, live };
 }

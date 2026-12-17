@@ -37,7 +37,11 @@ export function normalizeTerm(term) {
   return t;
 }
 
-const fieldText = (doc, field) => field === "tags" ? [...doc.tags, doc.category].join(" ")
+// Extra words that find a tag. A small easter egg: Greece and Greek in Greek find the Greek recipes.
+const TAG_ALIASES = { Greek: ["ελλάδα", "ελληνικά", "ελληνική", "ελληνικό", "greece"] };
+const tagWords = (doc) => [...doc.tags, doc.category, ...doc.tags.flatMap((t) => TAG_ALIASES[t] ?? [])];
+
+const fieldText = (doc, field) => field === "tags" ? tagWords(doc).join(" ")
   : Array.isArray(doc[field]) ? doc[field].join(" ") : doc[field] ?? "";
 
 const searchOptions = (combineWith) => ({
@@ -76,7 +80,10 @@ function reason(doc, match) {
     if (field === "title") return null; // the title shows it
     if (field === "searchTerms") { const t = doc.searchTerms.find(hit); if (t) return `Also called: ${t}`; }
     if (field === "subtitle") return doc.subtitle;
-    if (field === "tags") { const t = [...doc.tags, doc.category].find(hit); return t ? `Tagged: ${t}` : null; }
+    if (field === "tags") {
+      const t = [...doc.tags, doc.category].find(hit) ?? doc.tags.find((tag) => (TAG_ALIASES[tag] ?? []).some(hit));
+      return t ? `Tagged: ${t}` : null;
+    }
     if (field === "ingredients") { const i = doc.ingredients.find(hit); if (i) return `Ingredient: ${i}`; }
     if (field === "notes") return "In Mother's notes";
     if (field === "steps") return "In the method";
