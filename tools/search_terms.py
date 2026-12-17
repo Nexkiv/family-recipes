@@ -14,20 +14,19 @@ import json
 import re
 import sys
 
-from build_index import check_terms
+from build_index import check_terms, read_recipes
 from paths import content_dir
 
 REVIEW = "search-terms-review.json"
+TERMS_LINE = re.compile(r'^  "searchTerms": .*,$', re.M)
+TAGS_LINE = re.compile(r'^  "tags": .*,$', re.M)
 
 
 def export(content):
     out = content / REVIEW
     if out.exists():
         sys.exit(f"{out} already exists: import it or delete it first.")
-    recipes = {}
-    for f in sorted((content / "recipes").glob("*.json")):
-        r = json.loads(f.read_text())
-        recipes[r["slug"]] = {"title": r["title"], "searchTerms": r.get("searchTerms", [])}
+    recipes = {r["slug"]: {"title": r["title"], "searchTerms": r.get("searchTerms", [])} for r in read_recipes(content)}
     out.write_text("{\n" + ",\n".join(
         f'  {json.dumps(slug)}: {{"title": {json.dumps(v["title"], ensure_ascii=False)}, '
         f'"searchTerms": {json.dumps(v["searchTerms"], ensure_ascii=False)}}}'
@@ -38,12 +37,21 @@ def export(content):
 def with_terms(text, terms):
     """The recipe file's text with its searchTerms line set (replaced, or added after "tags")."""
     line = f'  "searchTerms": {json.dumps(terms, ensure_ascii=False)},'
-    if re.search(r'^  "searchTerms": .*,$', text, re.M):
-        return re.sub(r'^  "searchTerms": .*,$', lambda _: line, text, count=1, flags=re.M)
-    tags = re.search(r'^  "tags": .*,$', text, re.M)
+    new, replaced = TERMS_LINE.subn(lambda _: line, text, count=1)
+    if replaced:
+        return new
+    tags = TAGS_LINE.search(text)
     if not tags:
         raise ValueError('no one-line "tags" entry to put the terms after')
     return text[:tags.end()] + "\n" + line + text[tags.end():]
+
+
+def rewrite(text, terms):
+    """The recipe file's new text, or ValueError if setting the terms would change anything else."""
+    new_text = with_terms(text, terms)
+    if json.loads(new_text) != json.loads(text) | {"searchTerms": terms}:
+        raise ValueError("rewriting the file would change more than its terms")
+    return new_text
 
 
 def import_(content):
@@ -61,15 +69,11 @@ def import_(content):
             continue
         old_text = files[slug].read_text()
         try:
-            new_text = with_terms(old_text, t)
+            new_text = rewrite(old_text, t)
         except ValueError as e:
             problems.append(f"{slug}: {e}")
             continue
-        # the only change must be the terms
-        expected = json.loads(old_text) | {"searchTerms": t}
-        if json.loads(new_text) != expected:
-            problems.append(f"{slug}: rewriting the file would change more than its terms")
-        elif new_text != old_text:
+        if new_text != old_text:
             updates[files[slug]] = new_text
     if problems:
         sys.exit("Nothing changed. Fix these in the review file:\n  " + "\n  ".join(problems))

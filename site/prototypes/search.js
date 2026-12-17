@@ -1,16 +1,17 @@
-// The search box: a dropdown under the header box on wider screens, a full-screen sheet on phones
-// (the header has no room for the box there). Both show recipes as you type, best first, each with
-// the reason it matched. Enter (or "See all") opens search.html with every result.
+// Search on the page: loading the index, saving searches, drawing results, and a live search
+// attached to a box (the header dropdown and the phone sheet; search-header.js wires them on every
+// page, search-page.js uses the pieces for search.html). Importing this module changes nothing on
+// the page by itself.
 //
 // The search itself is search-core.js over recipes/search.json; MiniSearch and the index load the
 // first time someone opens search, not with every page. Searches are saved for the owner's yearly
 // review (POST /search-log): when typing pauses, on Enter and on opening a result, never per
 // keystroke; the Worker keeps the family's only, anonymously.
 import { buildIndex, search, suggest, MIN_QUERY } from "./search-core.js?v=dev";
-import { el, recipeUrl, SECTIONS, sectionUrl } from "./shared.js?v=dev";
+import { el, recipeUrl, SECTIONS, sectionUrl, signInUrl } from "./shared.js?v=dev";
 
 const NOTICE = "Searches are saved anonymously to help improve the site.";
-const PAUSE_MS = 1500;
+export const PAUSE_MS = 1500; // a pause this long saves the search
 
 // ---------- data ----------
 
@@ -38,16 +39,23 @@ export const resultsUrl = (query) => `search.html#q=${encodeURIComponent(query.t
 
 const logged = new Set();
 
-/** Save one search (once per page view for the same query and event). Never blocks the page. */
+/**
+ * Save one search (once per page view for the same query and event). `results` must be the
+ * results for exactly this query; null (the index isn't loaded) saves nothing, so a search is
+ * never recorded as finding nothing just because the recipes hadn't arrived yet.
+ */
 export function logSearch(query, results, event, clickedSlug = null) {
   const q = String(query).trim().slice(0, 100);
   const key = `${event}|${q}|${clickedSlug ?? ""}`;
-  if (q.length < MIN_QUERY || logged.has(key)) return;
+  if (!results || q.length < MIN_QUERY || logged.has(key)) return;
   logged.add(key);
   const body = JSON.stringify({ query: q, resultCount: Math.min(results.length, 1000),
     topResults: results.slice(0, 5).map((r) => r.slug), clickedSlug, event });
   try { navigator.sendBeacon("/search-log", new Blob([body], { type: "application/json" })); } catch { /* not saved */ }
 }
+
+/** A click that opens the link here (not a new tab or window). */
+export const plainClick = (e) => e.type === "click" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
 // ---------- rendering (shared with the results page) ----------
 
@@ -55,21 +63,24 @@ let ids = 0;
 
 /** One result: thumbnail, title, section, and why it matched. A real link, so it opens in a new tab too. */
 export function hitElement(r) {
-  const link = el("a", { class: "search-hit", href: recipeUrl(r.slug, r.doc.category), id: `search-hit-${++ids}`, "data-slug": r.slug },
-    el("img", { src: `../${r.doc.thumb}`, alt: "", width: "60", height: "78", loading: "lazy" }),
+  return el("a", { class: "search-hit", href: recipeUrl(r.slug, r.doc.category), id: `search-hit-${++ids}`, "data-slug": r.slug },
+    r.doc.thumb
+      ? el("img", { src: `../${r.doc.thumb}`, alt: "", width: "60", height: "78", loading: "lazy" })
+      : el("span", { class: "search-hit-noimg" }),
     el("span", { class: "search-hit-text" },
       el("span", { class: "search-hit-title", text: r.doc.title }),
       el("span", { class: "search-hit-section", text: r.doc.category }),
       r.reason && el("span", { class: "search-hit-why", text: r.reason })));
-  return link;
 }
 
-/** What to show when nothing matches: a nearby search to try, and the binder's sections to browse. */
-export function emptyState(idx, query) {
+/** What to show when nothing matches: a nearby search to try (onTry runs it), and the binder's sections. */
+export function emptyState(idx, query, onTry) {
   const suggestion = suggest(idx, query);
+  const tryIt = suggestion && el("button", { type: "button", class: "search-try", text: suggestion });
+  tryIt?.addEventListener("click", () => onTry(suggestion));
   return el("div", { class: "search-empty" },
     el("p", {}, "No recipes match ", el("strong", { text: `“${query.trim()}”` }), "."),
-    suggestion && el("p", {}, "Try ", el("button", { type: "button", class: "search-try", text: suggestion }), "?"),
+    tryIt && el("p", {}, "Try ", tryIt, "?"),
     el("p", {}, "Or browse a section: ", ...SECTIONS.flatMap((s, i) => [i ? ", " : "", el("a", { href: sectionUrl(s.name), text: s.name })]), "."),
   );
 }
@@ -77,8 +88,7 @@ export function emptyState(idx, query) {
 /** The signed-out and unavailable states. */
 export function errorState(err) {
   return err.signin
-    ? el("p", { class: "search-empty" }, "Your sign-in has ended. ",
-        el("a", { href: `/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`, text: "Sign in again" }), " to search.")
+    ? el("p", { class: "search-empty" }, "Your sign-in has ended. ", el("a", { href: signInUrl(), text: "Sign in again" }), " to search.")
     : el("p", { class: "search-empty", text: "Search isn't available right now. Try again in a moment." });
 }
 
@@ -88,13 +98,14 @@ export function errorState(err) {
  * Wires an input to a panel of results. `panel` receives the list, a status line for screen
  * readers and the notice. Used for the header dropdown and the phone sheet.
  */
-function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} }) {
+export function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} }) {
   const list = el("div", { class: "search-list", role: "listbox", id: `${input.id}-list`, "aria-label": "Recipes" });
-  const status = el("p", { class: "search-status", role: "status" });
+  const status = el("p", { class: "search-status visually-hidden", role: "status" });
   panel.replaceChildren(list, status, el("p", { class: "search-notice", text: NOTICE }));
   input.setAttribute("aria-controls", list.id);
-  let results = [], active = -1, pauseTimer = 0, idx = null, failure = null;
+  let active = -1, pauseTimer = 0, idx = null, failure = null;
 
+  const resultsFor = (q) => (idx ? search(idx, q) : null);
   const options = () => [...list.querySelectorAll('[role="option"]')];
   const open = (yes) => {
     if (alwaysOpen) yes = true;
@@ -117,12 +128,10 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
     open(true);
     if (failure) { list.replaceChildren(errorState(failure)); status.textContent = ""; return; }
     if (!idx) { list.replaceChildren(el("p", { class: "search-hint", text: "Loading recipes…" })); return; }
-    if (q.length < MIN_QUERY) { results = []; list.replaceChildren(el("p", { class: "search-hint", text: "Keep typing…" })); status.textContent = ""; return; }
-    results = search(idx, q);
+    if (q.length < MIN_QUERY) { list.replaceChildren(el("p", { class: "search-hint", text: "Keep typing…" })); status.textContent = ""; return; }
+    const results = search(idx, q);
     if (!results.length) {
-      const empty = emptyState(idx, q);
-      empty.querySelector(".search-try")?.addEventListener("click", (e) => { input.value = e.target.textContent; input.focus(); render(); });
-      list.replaceChildren(empty);
+      list.replaceChildren(emptyState(idx, q, (s) => { input.value = s; input.focus(); render(); }));
       status.textContent = "No recipes found.";
       return;
     }
@@ -148,9 +157,11 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
     onLeave();
   }
 
+  // Load the index; after a failure (other than a sign-in that ended), the next open tries again.
   function start() {
+    if (failure && !failure.signin) failure = null;
     if (idx || failure) return;
-    loadSearch().then((i) => { idx = i; render(); }, (err) => { failure = err; render(); });
+    loadSearch().then((i) => { idx = i; failure = null; render(); }, (err) => { failure = err; render(); });
   }
 
   input.addEventListener("focus", () => { start(); if (input.value.trim()) render(); });
@@ -158,7 +169,7 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
     start();
     render();
     clearTimeout(pauseTimer);
-    pauseTimer = setTimeout(() => { if (idx) logSearch(input.value, results, "pause"); }, PAUSE_MS);
+    pauseTimer = setTimeout(() => logSearch(input.value, resultsFor(input.value), "pause"), PAUSE_MS);
   });
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -171,7 +182,7 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
       if (chosen) { chosen.click(); return; }
       const q = input.value.trim();
       if (q.length >= MIN_QUERY) {
-        logSearch(q, results, "enter");
+        logSearch(q, resultsFor(q), "enter");
         leave();
         location.href = resultsUrl(q); // on search.html this only changes #q, and the page follows it
       }
@@ -179,19 +190,15 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
       if (!panel.hidden) { open(false); e.preventDefault(); }
     }
   });
-  // Opening a result, by click, middle-click or a long-press "open in new tab", counts as a click.
+  // Opening a result, by click, middle-click or a long-press "open in new tab", counts as a click;
+  // a plain click (opening it here) or "See all" also closes the search first.
   const chose = (e) => {
     const hit = e.target.closest(".search-hit");
-    if (!hit) return;
-    clearTimeout(pauseTimer);
-    logSearch(input.value, results, "click", hit.dataset.slug);
-    // a plain click opens it here; a new tab (middle-click, cmd-click) leaves the search open
-    if (e.type === "click" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) leave();
+    if (hit) logSearch(input.value, resultsFor(input.value), "click", hit.dataset.slug);
+    if ((hit || e.target.closest(".search-all")) && plainClick(e)) leave();
+    else if (hit) clearTimeout(pauseTimer);
   };
-  list.addEventListener("click", chose);
-  list.addEventListener("click", (e) => { if (e.target.closest(".search-all") && !(e.metaKey || e.ctrlKey)) leave(); });
-  list.addEventListener("auxclick", chose);
-  list.addEventListener("contextmenu", chose);
+  for (const type of ["click", "auxclick", "contextmenu"]) list.addEventListener(type, chose);
   // Keep focus in the box while using the panel, so it doesn't close before a click lands.
   panel.addEventListener("pointerdown", (e) => { if (!e.target.closest("a, button")) e.preventDefault(); });
   const root = input.closest(".search, .search-sheet");
@@ -205,7 +212,8 @@ function attach(input, panel, { limit, alwaysOpen = false, onLeave = () => {} })
 
 // ---------- the phone sheet ----------
 
-function sheet() {
+/** The full-screen search for phones (the header has no room for the box there), built once. */
+export function searchSheet() {
   const input = el("input", { type: "search", id: "search-sheet-box", placeholder: "Search recipes", "aria-label": "Search recipes",
     autocomplete: "off", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "true" });
   const close = el("button", { type: "button", class: "search-close", text: "Close" });
@@ -216,27 +224,4 @@ function sheet() {
   const live = attach(input, panel, { limit: 12, alwaysOpen: true, onLeave: () => dialog.open && dialog.close() });
   close.addEventListener("click", () => dialog.close());
   return { dialog, live };
-}
-
-// ---------- wiring the header (every page) ----------
-
-const box = document.getElementById("search-box");
-if (box) {
-  attach(box, document.getElementById("search-panel"), { limit: 8 });
-  let phone = null;
-  const openSheet = (text = "") => {
-    phone ??= sheet();
-    if (text) phone.live.input.value = text;
-    phone.dialog.showModal();
-    phone.live.input.focus();
-    phone.live.start();
-    phone.live.render();
-  };
-  document.querySelector(".search-open")?.addEventListener("click", () => openSheet());
-  // "/" jumps to search, as on many sites (not while typing in a field).
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, [contenteditable]")) return;
-    e.preventDefault();
-    if (box.offsetParent) box.focus(); else openSheet();
-  });
 }

@@ -24,6 +24,8 @@ const RECIPE_PATH = /^\/recipes\/([a-z0-9]+(?:-[a-z0-9]+)*)\.json$/;
 const TAGS_OF = (id) => `coalesce((select json_agg(t.name order by f.sort_order, t.sort_order)
   from cookbook.recipe_tag rt join cookbook.tag t on t.id = rt.tag_id join cookbook.facet f on f.id = t.facet_id
   where rt.recipe_id = ${id}), '[]')`;
+// A recipe's page-1 thumbnail (every recipe has one; build_index.py writes the same path).
+const THUMB_OF = (slug) => `'assets/thumbs/' || ${slug} || '.jpg'`;
 const TERMS_OF = (id) => `coalesce((select json_agg(st.term order by st.position)
   from cookbook.recipe_search_term st where st.recipe_id = ${id}), '[]')`;
 
@@ -69,7 +71,7 @@ where r.slug = $1`;
 const INDEX = `
 select coalesce(json_agg(json_build_object(
   'slug', r.slug, 'title', r.title, 'subtitle', r.subtitle, 'category', c.name, 'tags', ${TAGS_OF("r.id")},
-  'thumb', 'assets/thumbs/' || r.slug || '.jpg') order by r.slug), '[]')::text
+  'thumb', ${THUMB_OF("r.slug")}) order by r.slug), '[]')::text
 from cookbook.recipe r join cookbook.category c on c.id = r.category_id`;
 
 // The tag vocabulary, shaped like recipes/tags.json (facets in home-page order).
@@ -87,7 +89,7 @@ select coalesce(json_agg(json_build_object(
   'ingredients', coalesce((select json_agg(i.item order by i.position) from cookbook.recipe_ingredient i where i.recipe_id = r.id), '[]'),
   'steps', coalesce((select string_agg(s.text, ' ' order by s.position) from cookbook.recipe_step s where s.recipe_id = r.id), ''),
   'notes', array_to_string(r.notes, ' '),
-  'thumb', 'assets/thumbs/' || r.slug || '.jpg') order by r.slug), '[]')::text
+  'thumb', ${THUMB_OF("r.slug")}) order by r.slug), '[]')::text
 from cookbook.recipe r join cookbook.category c on c.id = r.category_id`;
 
 // Every answer carries the loaded build version, in the same round trip.
@@ -101,7 +103,10 @@ function queryFor(path) {
   return m ? [versioned(RECIPE), [m[1]]] : null;
 }
 
-const client = (env, max = 5) => postgres(env.HYPERDRIVE.connectionString, { max, fetch_types: false, connect_timeout: 5 });
+// A small client per request (Hyperdrive pools the real connections). Seconds to wait for a connection:
+// short for visitors, who get the bundle instead; longer for the daily keep-alive, which nobody waits on.
+const client = (env, max = 5, connectTimeout = 5) =>
+  postgres(env.HYPERDRIVE.connectionString, { max, fetch_types: false, connect_timeout: connectTimeout });
 const errorText = (err) => String(err?.message ?? err).slice(0, 200);
 
 // Returns a Response for a recipe-data path, or null to let the caller serve the bundled file: a
@@ -110,7 +115,6 @@ const errorText = (err) => String(err?.message ?? err).slice(0, 200);
 export async function recipeData(path, env, ctx) {
   const query = queryFor(path);
   if (!query || !env.HYPERDRIVE) return null;
-  // Hyperdrive pools the real connections, so a small client per request is the documented pattern.
   const sql = client(env);
   try {
     const [row] = await sql.unsafe(query[0], query[1]);
@@ -138,6 +142,7 @@ const FIELDS = new Set(["query", "resultCount", "topResults", "clickedSlug", "ev
 export function searchEntry(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   if (Object.keys(body).some((k) => !FIELDS.has(k))) return null;
+  // 100 and 2 are the same limits as search-core.js (MIN_QUERY) and db/schema.sql's search_log check
   const query = typeof body.query === "string" ? body.query.trim().slice(0, 100) : "";
   // eslint-disable-next-line no-control-regex
   if (query.length < 2 || /[\u0000-\u001f\u007f-\u009f]/.test(query)) return null;
@@ -175,12 +180,17 @@ export async function saveSearch(entry, env) {
 // and the family may go longer than that between visits. now() makes the query uncacheable, so
 // Hyperdrive always passes it through. It also reports whether searches are still being saved.
 export async function keepAlive(env) {
-  const sql = client(env, 1);
+  const sql = client(env, 1, 10);
   try {
-    const [row] = await sql.unsafe(`select now() as at, (select count(*)::int from cookbook.recipe) as recipes,
-      a.last_7_days::int as searches_7_days, a.latest as last_search from family_data.search_log_activity() a`);
-    console.log(JSON.stringify({ event: "keepalive", ok: true, recipes: row.recipes,
-      searches_7_days: row.searches_7_days, last_search: row.last_search, at: row.at }));
+    const [row] = await sql.unsafe("select now() as at, (select count(*)::int from cookbook.recipe) as recipes");
+    // The search count is extra: if it fails (say, before schema.sql's search log is on Supabase),
+    // the keep-alive itself still counts.
+    let activity = { searches_7_days: null, last_search: null };
+    try {
+      [activity] = await sql.unsafe(
+        "select last_7_days::int as searches_7_days, latest as last_search from family_data.search_log_activity()");
+    } catch { /* reported as null */ }
+    console.log(JSON.stringify({ event: "keepalive", ok: true, recipes: row.recipes, ...activity, at: row.at }));
   } catch (err) {
     console.log(JSON.stringify({ event: "keepalive", ok: false, error: errorText(err) }));
   } finally {

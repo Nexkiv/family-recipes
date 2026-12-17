@@ -3,76 +3,81 @@
 // are never sent to the server. Text from the address is only ever shown with textContent.
 import { search, MIN_QUERY } from "./search-core.js?v=dev";
 import { el, loaded } from "./shared.js?v=dev";
-import { emptyState, errorState, hitElement, loadSearch, logSearch } from "./search.js?v=dev";
+import { emptyState, errorState, hitElement, loadSearch, logSearch, PAUSE_MS } from "./search.js?v=dev";
 
 const SITE = "Karatassos Family Recipes";
-const PAUSE_MS = 1500;
 const box = document.getElementById("search-page-box");
 const status = document.getElementById("search-status");
 const list = document.getElementById("search-results");
-let idx = null, results = [], pauseTimer = 0;
+let idx = null, pauseTimer = 0;
 
 const fromAddress = () => new URLSearchParams(location.hash.slice(1)).get("q") ?? "";
-const toAddress = (q) => history.replaceState(null, "", q.trim() ? `#q=${encodeURIComponent(q.trim())}` : location.pathname);
+const toAddress = (q) => {
+  const t = q.trim();
+  history.replaceState(null, "", t ? `#q=${encodeURIComponent(t)}` : location.pathname);
+};
 
+/** Show the results for query, and return them (null before the index has loaded). */
 function show(query) {
+  if (!idx) return null;
   const q = query.trim();
   document.title = q ? `${q} | Search | ${SITE}` : `Search | ${SITE}`;
+  let results = [];
   if (q.length < MIN_QUERY) {
-    results = [];
     list.replaceChildren();
     status.textContent = q ? "Keep typing…" : "Search the whole binder: a dish, an ingredient, an occasion.";
   } else {
     results = search(idx, q);
-    status.textContent = results.length ? `${results.length} ${results.length === 1 ? "recipe matches" : "recipes match"} “${q}”` : "";
     if (results.length) {
+      status.textContent = `${results.length} ${results.length === 1 ? "recipe matches" : "recipes match"} “${q}”`;
       list.replaceChildren(el("ol", { class: "search-page-list" }, ...results.map((r) => el("li", {}, hitElement(r)))));
     } else {
-      const empty = emptyState(idx, q);
-      empty.querySelector(".search-try")?.addEventListener("click", (e) => run(e.target.textContent, "enter"));
-      list.replaceChildren(empty);
+      status.textContent = "";
+      list.replaceChildren(emptyState(idx, q, run));
     }
   }
   loaded();
+  return results;
 }
 
-/** Search for q as if typed and submitted (from a "Try …?" suggestion). */
-function run(q, event) {
+/** Search for q as if typed and submitted (Enter, or a "Try …?" suggestion). */
+function run(q) {
   box.value = q;
   toAddress(q);
-  show(q);
-  logSearch(q, results, event);
+  logSearch(q, show(q), "enter");
 }
 
-loadSearch().then((i) => {
-  idx = i;
-  box.value = fromAddress();
-  show(box.value);
-}, (err) => {
-  list.replaceChildren(errorState(err));
-  loaded();
-});
+// Load the index (again after a failure, the next time the box is used).
+function start() {
+  return loadSearch().then((i) => {
+    idx = i;
+    box.value ||= fromAddress();
+    show(box.value);
+  }, (err) => {
+    list.replaceChildren(errorState(err));
+    loaded();
+  });
+}
+start();
 
 box.addEventListener("input", () => {
-  if (!idx) return;
+  if (!idx) { start(); return; }
   toAddress(box.value);
   show(box.value);
   clearTimeout(pauseTimer);
-  pauseTimer = setTimeout(() => logSearch(box.value, results, "pause"), PAUSE_MS);
+  pauseTimer = setTimeout(() => logSearch(box.value, idx && search(idx, box.value), "pause"), PAUSE_MS);
 });
 document.getElementById("search-form").addEventListener("submit", (e) => {
   e.preventDefault();
   if (!idx) return;
   clearTimeout(pauseTimer);
-  run(box.value, "enter");
+  run(box.value);
 });
 const chose = (e) => {
   const hit = e.target.closest(".search-hit");
-  if (hit) { clearTimeout(pauseTimer); logSearch(box.value, results, "click", hit.dataset.slug); }
+  if (hit && idx) { clearTimeout(pauseTimer); logSearch(box.value, search(idx, box.value), "click", hit.dataset.slug); }
 };
-list.addEventListener("click", chose);
-list.addEventListener("auxclick", chose);
-list.addEventListener("contextmenu", chose);
+for (const type of ["click", "auxclick", "contextmenu"]) list.addEventListener(type, chose);
 // Back and forward (including from the browser's page cache) show the address's search again.
 const fromHistory = () => { if (idx) { box.value = fromAddress(); show(box.value); } };
 addEventListener("hashchange", fromHistory);

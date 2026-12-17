@@ -17,7 +17,7 @@ from getpass import getpass
 
 from psycopg import sql
 
-from load_db import connect
+from db import connect
 
 if __name__ == "__main__":
     url = os.environ.get("DATABASE_URL") or sys.exit("Set DATABASE_URL to the owner's connection string first.")

@@ -28,7 +28,10 @@ def main():
     for src, dest in CONTENT_PATHS.items():
         if (content / src).is_dir():
             shutil.copytree(content / src, DIST / dest, ignore=JUNK, dirs_exist_ok=True)
-    build_index.write(DIST / "recipes", content)
+    try:
+        build_index.write(DIST / "recipes", content)
+    except build_index.BuildProblems as e:
+        raise SystemExit(str(e))
 
     # Stamp script, style and font links with a hash of this build, so browsers never mix old and new files.
     digest = hashlib.sha256()

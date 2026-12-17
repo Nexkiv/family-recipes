@@ -45,12 +45,16 @@ export function setSection(name) {
 
 // ---------- Browsing: the recipe list and the tag vocabulary (built by tools/build_index.py) ----------
 
+// The sign-in page, coming back to this page afterwards. Never with the part after # (a search
+// lives there): it would be sent to the server inside ?next=, and the Worker drops it anyway.
+export const signInUrl = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+
 // Reads a JSON file behind the site's password. A 401 means the sign-in has expired (or the
 // password was changed), so go to the sign-in page and come back here afterwards.
 export async function getJson(path) {
   const res = await fetch(path, { cache: "no-cache" });
   if (res.status === 401) {
-    location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+    location.href = signInUrl();
     return new Promise(() => {}); // stop here while the browser leaves the page
   }
   if (!res.ok) throw new Error(`${path}: ${res.status}`);

@@ -28,6 +28,7 @@ body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e
   border-radius: 8px; text-decoration: none; color: var(--ink); }
 .search-hit img { width: 2.6rem; height: auto; aspect-ratio: 60 / 78; object-fit: cover; border: 1px solid #e6dccd;
   box-shadow: 0 1px 2px rgba(80, 60, 30, 0.12); background: #fbf8f2; }
+.search-hit-noimg { width: 2.6rem; aspect-ratio: 60 / 78; border: 1px solid #e6dccd; background: #fbf8f2; }
 .search-hit-text { display: grid; line-height: 1.3; min-width: 0; }
 .search-hit-title { font-weight: 600; color: var(--aegean); }
 .search-hit-section { font-size: 0.8rem; font-weight: 600; color: var(--gold-ink); }
@@ -37,7 +38,6 @@ body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e
 .search-hint, .search-empty { margin: 0; padding: 0.8rem 0.9rem; color: var(--muted); }
 .search-empty p { margin: 0 0 0.4rem; }
 .search-try { font: inherit; font-weight: 600; color: var(--royal); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-.search-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .search-notice { margin: 0; padding: 0.55rem 0.9rem 0.7rem; font-size: 0.75rem; color: var(--muted); border-top: 1px solid #eef1f6; }
 
 /* phones: a search button in the header opens the sheet */

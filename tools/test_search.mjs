@@ -9,7 +9,8 @@
 // - a misspelling or plural finds the same top recipe as the right spelling ("samePairs");
 // - for common words ("noisy"), a recipe that only mentions the word in its method never ranks
 //   above one that has it in the title or search terms;
-// - nonsense finds nothing.
+// - nonsense finds nothing;
+// - Greece and Greek in Greek (the easter egg) find exactly the recipes tagged Greek.
 import { readFileSync } from "node:fs";
 import MiniSearch from "../site/vendor/minisearch-7.2.0.js";
 import { BOOST, buildIndex, search, suggest } from "../site/prototypes/search-core.js";
@@ -20,24 +21,15 @@ const tests = JSON.parse(readFileSync(`${contentDir}/docs/search-tests.json`));
 let failed = 0;
 const check = (ok, what) => { if (!ok) failed++; if (!ok || process.env.VERBOSE) console.log(`${ok ? "ok  " : "FAIL"} ${what}`); };
 
-function run(steps = BOOST.steps) {
-  const saved = BOOST.steps;
-  BOOST.steps = steps;
-  const idx = buildIndex(entries, MiniSearch);
-  BOOST.steps = saved;
-  return idx;
-}
-const idx = run();
-const top = (q, i = idx) => search(i, q).slice(0, 3);
+const idx = buildIndex(entries, MiniSearch);
 const show = (r) => r.slug + (r.reason ? ` (${r.reason})` : "");
 
 console.log(`Test searches over ${entries.length} recipes:\n`);
 for (const q of tests.queries) {
   const [query, expected] = Array.isArray(q) ? q : [q, null];
-  const results = top(query);
-  const line = `  ${query.padEnd(26)} ${results.map(show).join(" | ") || "(nothing; did you mean: " + suggest(idx, query) + ")"}`;
-  if (expected) check(results.slice(0, 3).some((r) => r.slug === expected), `${query} → ${expected} in the top 3`);
-  console.log(line);
+  const results = search(idx, query).slice(0, 3);
+  if (expected) check(results.some((r) => r.slug === expected), `${query} → ${expected} in the top 3`);
+  console.log(`  ${query.padEnd(26)} ${results.map(show).join(" | ") || "(nothing; did you mean: " + suggest(idx, query) + ")"}`);
 }
 
 console.log("\nRules:");
@@ -54,16 +46,21 @@ for (const q of tests.noisy) {
     `"${q}": method-only matches rank below title and search-term matches`);
 }
 for (const q of tests.nonsense) check(search(idx, q).length === 0, `"${q}" finds nothing`);
+const greek = entries.filter((e) => e.tags.includes("Greek")).map((e) => e.slug).sort().join(",");
+for (const q of ["ελλάδα", "ελληνικά", "ελλινικα", "greece"]) {
+  check(search(idx, q).map((r) => r.slug).sort().join(",") === greek, `"${q}" finds exactly the recipes tagged Greek`);
+}
 
 if (process.argv.includes("--weights")) {
   console.log("\nTop result for each test search, by step weight (0 = steps not searched):");
   const weights = [0, 0.3, 0.6];
-  const indexes = weights.map((w) => run(w));
+  const indexes = weights.map((w) => buildIndex(entries, MiniSearch, { ...BOOST, steps: w }));
+  let differ = 0;
   for (const q of tests.queries.map((q) => (Array.isArray(q) ? q[0] : q))) {
     const firsts = indexes.map((i) => search(i, q)[0]?.slug ?? "-");
-    if (new Set(firsts).size > 1) console.log(`  ${q.padEnd(26)} ${weights.map((w, n) => `${w}: ${firsts[n]}`).join("   ")}`);
+    if (new Set(firsts).size > 1) { differ++; console.log(`  ${q.padEnd(26)} ${weights.map((w, n) => `${w}: ${firsts[n]}`).join("   ")}`); }
   }
-  console.log("  (searches not listed rank the same at every weight)");
+  console.log(differ ? "  (searches not listed rank the same at every weight)" : "  every test search has the same top result at every weight");
 }
 
 console.log(failed ? `\n${failed} check(s) failed.` : "\nAll rule checks passed.");

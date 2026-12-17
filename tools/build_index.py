@@ -5,11 +5,15 @@
                <content>/docs/tag-vocabulary.md, so that doc stays the one place tags are defined.
 - search.json: what the search box searches, one entry per recipe (see search_entry()).
 
-The run stops, naming the recipe, on:
+build() raises BuildProblems, naming the recipe, on:
 - a tag that isn't in the vocabulary (so a typo can't make a stray tag page);
 - a recipe without "searchTerms" (use [] to say it needs none) or with terms that break the rules in
   check_terms(): no diet or allergy claims (those are tags a person confirms), at most 20 terms of
-  at most 40 characters, plain letters, digits, spaces and hyphens, no duplicates.
+  at most 40 characters, plain letters, digits, spaces and hyphens, no duplicates;
+- a "formerSlugs" entry that isn't slug-shaped, is still another recipe's slug, or is claimed twice
+  (the loader would otherwise move the wrong recipe's row).
+Each caller decides what that means: the command line and the loader stop, the preview server
+shows the problems in the browser.
 
 tools/build_site.py writes these into dist/; the Worker answers the same paths from the database
 when it's in step with the deploy, and tools/serve.py builds them fresh on each request while previewing.
@@ -23,13 +27,25 @@ from pathlib import Path
 
 from paths import content_dir
 
-MAX_TERMS, MAX_TERM_LENGTH = 20, 40
+# the generated lists, by file name (build() returns them under these names)
+GENERATED = ("index.json", "tags.json", "search.json")
+
+MAX_TERMS, MAX_TERM_LENGTH = 20, 40  # = recipe_search_term's length check in db/schema.sql
 # Diet and allergy claims stay out of search terms: they're tags, always confirmed by a person.
 # Whole words, so "nutmeg" or "walnut" are fine; a word ending in "free" is a claim.
 DIET_WORDS = re.compile(
     r"\b(gluten|dairy|lactose|vegan|vegetarian|veggie|keto|paleo|allerg\w*|celiac|coeliac|diabetic|"
-    r"kosher|halal|whole30|plant-based|low-carb|low carb|low-fat|low fat|low-sugar|sugar-free|\w+-free|\w+ free)\b")
+    r"kosher|halal|whole30|plant-based|low-carb|low carb|low-fat|low fat|low-sugar|\w+-free|\w+ free)\b")
 TERM_CHARS = re.compile(r"^(?:[^\W_]|[ -])+$")  # letters (Greek too) and digits, spaces, hyphens
+SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+class BuildProblems(ValueError):
+    """The content breaks a rule. .problems lists them, one line each, naming the recipe."""
+
+    def __init__(self, problems):
+        self.problems = problems
+        super().__init__("Fix these in the content repo first:\n  " + "\n  ".join(problems))
 
 
 def read_vocabulary(content):
@@ -88,18 +104,19 @@ def search_entry(r, thumb):
     }
 
 
-def read_recipes(content=None):
-    content = content or content_dir()
+def read_recipes(content):
     return [json.loads(f.read_text()) for f in sorted((content / "recipes").glob("*.json"))]
 
 
 def build(content=None):
-    """Return (recipe entries, tag facets, search entries), or exit naming every problem found."""
+    """Return the generated lists by file name ({"index.json": ..., ...}), or raise BuildProblems."""
     content = content or content_dir()
     facets = read_vocabulary(content)
     known = {t for f in facets for t in f["tags"]}
     entries, search, problems = [], [], []
-    for r in read_recipes(content):
+    recipes = read_recipes(content)
+    problems += former_slug_problems(recipes)
+    for r in recipes:
         problems += [f"{r['slug']}: tag {t!r} isn't in docs/tag-vocabulary.md" for t in r["tags"] if t not in known]
         problems += [f"{r['slug']}: {p}" for p in check_terms(r.get("searchTerms"))]
         thumb = f"assets/thumbs/{r['slug']}.jpg" if (content / "thumbs" / f"{r['slug']}.jpg").exists() else None
@@ -108,8 +125,25 @@ def build(content=None):
         if not problems:
             search.append(search_entry(r, thumb))
     if problems:
-        sys.exit("Fix these in the content repo first:\n  " + "\n  ".join(problems))
-    return entries, facets, search
+        raise BuildProblems(problems)
+    return dict(zip(GENERATED, (entries, facets, search)))
+
+
+def former_slug_problems(recipes):
+    """A former slug must be slug-shaped, not another recipe's current slug, and claimed only once."""
+    current = {r["slug"] for r in recipes}
+    claimed, problems = {}, []
+    for r in recipes:
+        for old in r.get("formerSlugs", []):
+            if not isinstance(old, str) or not SLUG.match(old):
+                problems.append(f"{r['slug']}: former slug {old!r} isn't a slug")
+            elif old in current:
+                problems.append(f"{r['slug']}: former slug {old!r} is still another recipe's slug")
+            elif old in claimed:
+                problems.append(f"{r['slug']}: former slug {old!r} is also claimed by {claimed[old]}")
+            else:
+                claimed[old] = r["slug"]
+    return problems
 
 
 def as_lines(items):
@@ -118,16 +152,20 @@ def as_lines(items):
 
 
 def write(out_dir: Path, content=None):
-    entries, facets, search = build(content)
+    """Write the generated lists into out_dir (raises BuildProblems on bad content)."""
+    lists = build(content)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.json").write_text(as_lines(entries))
-    (out_dir / "tags.json").write_text(as_lines(facets))
-    (out_dir / "search.json").write_text(as_lines(search))
-    print(f"{len(entries)} recipes, {sum(len(f['tags']) for f in facets)} tags in {len(facets)} facets, "
+    for name, items in lists.items():
+        (out_dir / name).write_text(as_lines(items))
+    facets, search = lists["tags.json"], lists["search.json"]
+    print(f"{len(lists['index.json'])} recipes, {sum(len(f['tags']) for f in facets)} tags in {len(facets)} facets, "
           f"{sum(len(s['searchTerms']) for s in search)} search terms -> {out_dir}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    write(Path(sys.argv[1]))
+    try:
+        write(Path(sys.argv[1]))
+    except BuildProblems as e:
+        sys.exit(str(e))

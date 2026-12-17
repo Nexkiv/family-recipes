@@ -16,7 +16,7 @@ CS 452 (BYU, Fall 2026) final project. [Final report](docs/final-report.md) · [
 | `tools/ingest_scans.py`, `tools/build_index.py` | Import scans into the content repo; build the recipe and tag lists |
 | `db/schema.sql`, `tools/load_db.py` | The database: recipes (rebuilt from the content repo) and family data (search log, never dropped); the loader |
 | `tools/search_terms.py` | Review every recipe's search terms in one file, then write them back into each recipe |
-| `tools/search_report.py` | What the family searched for (run on the owner's Mac; read-only) |
+| `tools/search_report.py` | What the family searched for (run on the owner's Mac; read-only unless `--prune-before`) |
 | `tools/test_load_db.py`, `tools/test_worker_data.mjs`, `tools/test_search.mjs` | Tests against a local Postgres in Docker, and the search test set |
 | `site/vendor/` | MiniSearch 7.2.0 (MIT), pinned, for search |
 | `site/prototypes/` | Three design directions on the same data |

@@ -25,7 +25,8 @@
   ],
   // the recipe database (Supabase), reached through Hyperdrive's connection pool. The id isn't a
   // secret; the connection string with the cookbook_worker password (read recipes, add searches) lives in the Hyperdrive
-  // config. For wrangler dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to a local database.
+  // config. For wrangler dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to a local database
+  // and pass --var BUILD_VERSION:<the version in dist/recipes/build.json>, or the Worker serves the bundle.
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "ab4e1f7f2d464765b699355cc0bfe355" }],
   // once a day at 9:17 UTC (2:17 AM in Utah): the keep-alive query in recipes.js, so Supabase's
   // free plan doesn't pause the database after a quiet week

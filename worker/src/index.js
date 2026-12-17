@@ -208,6 +208,32 @@ function cacheFor(path, type, search = "") {
   return "private, no-store";
 }
 
+// ---------- the search log ----------
+
+const MAX_SEARCH_BODY = 2048; // bytes; a search is well under 300
+
+/**
+ * POST /search-log: one search to keep for the yearly review (search.js sends these with
+ * sendBeacon), from a signed-in visitor of the given role. Only the family's are saved, at most 30
+ * a minute per visitor; graders get the same answer with nothing stored.
+ */
+export async function searchLog(request, url, env, ctx, role) {
+  if (request.method !== "POST") return plain(405, "Method not allowed", { Allow: "POST" });
+  if (!sameSite(request, url)) return plain(403, "Forbidden");
+  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_SEARCH_BODY) return plain(413, "Too large");
+  const text = await request.text();
+  let entry = null;
+  try { if (text.length <= MAX_SEARCH_BODY) entry = searchEntry(JSON.parse(text)); } catch { /* not JSON */ }
+  if (!entry) return plain(400, "Not a search");
+  if (role === "family") {
+    // the address is only hashed for counting, never stored
+    const key = await sha256Hex(`search|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`);
+    const { success } = (await env.SEARCH_LIMIT?.limit({ key })) ?? { success: true };
+    if (success) ctx.waitUntil(saveSearch(entry, env));
+  }
+  return withHeaders(new Response(null, { status: 204 }), { "Cache-Control": "no-store" });
+}
+
 // ---------- the gate ----------
 
 export default {
@@ -260,24 +286,7 @@ export default {
       return plain(401, "Sign in required");
     }
 
-    // A search to keep for the yearly review (search.js sends these with sendBeacon). Only the
-    // family's are saved, at most 30 a minute per visitor; graders get the same answer, nothing stored.
-    if (path === "/search-log") {
-      if (method !== "POST") return plain(405, "Method not allowed", { Allow: "POST" });
-      if (!sameSite(request, url)) return plain(403, "Forbidden");
-      if (Number(request.headers.get("Content-Length") ?? 0) > 2048) return plain(413, "Too large");
-      const text = await request.text();
-      let entry = null;
-      try { entry = text.length <= 2048 ? searchEntry(JSON.parse(text)) : null; } catch { entry = null; }
-      if (!entry) return plain(400, "Not a search");
-      if (role === "family") {
-        // the address is only hashed for counting, never stored
-        const key = await sha256Hex(`search|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`);
-        const { success } = (await env.SEARCH_LIMIT?.limit({ key })) ?? { success: true };
-        if (success) ctx.waitUntil(saveSearch(entry, env));
-      }
-      return withHeaders(new Response(null, { status: 204 }), { "Cache-Control": "no-store" });
-    }
+    if (path === "/search-log") return searchLog(request, url, env, ctx, role);
     if (method !== "GET" && method !== "HEAD") return plain(405, "Method not allowed", { Allow: "GET, HEAD" });
     if (path === "/" || path === "/index.html") return redirect("/prototypes/home.html");
 

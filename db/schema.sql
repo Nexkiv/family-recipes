@@ -6,7 +6,8 @@
 --   Part 2  cookbook     the recipes, rebuilt from the private content repo by tools/load_db.py.
 --                        This file drops and rebuilds it, which is always safe.
 -- Nothing in family_data points at cookbook with a foreign key (a rebuild would drop it); rows refer
--- to recipes by slug, and the loader checks those links.
+-- to recipes by slug. The loader checks those links for the tables in its LINKED list (none yet: the
+-- search log is history and keeps old slugs on purpose; family uploads will be the first).
 --
 -- Supabase's Data API is off, so the browser has no way in; the Worker is the only client,
 -- connecting as cookbook_worker. Permissions are deny-by-default: every grant is listed in the
@@ -23,6 +24,10 @@
 begin;
 
 -- ---------- Part 1: family_data (never dropped) ----------
+-- Changing a table here does NOT change one that already exists ("if not exists" skips it). To change
+-- a live table, add an idempotent line below its definition, e.g.
+--   alter table family_data.search_log add column if not exists ...;
+--   alter table family_data.search_log drop constraint if exists ..., add constraint ...;
 
 create schema if not exists family_data;
 
@@ -30,6 +35,7 @@ create schema if not exists family_data;
 -- No IP, browser or person: the family shares one password, and graders' searches aren't saved.
 create table if not exists family_data.search_log (
   id           uuid primary key default gen_random_uuid(),
+  -- 100 = the cap in search.js logSearch() and the Worker's searchEntry()
   query        text not null check (length(query) between 1 and 100 and query !~ '[[:cntrl:]]'),
   result_count smallint not null check (result_count between 0 and 1000),
   -- up to 5 slugs, in the order shown
@@ -121,7 +127,7 @@ create index on tag (facet_id);
 create table recipe (
   id             uuid primary key default gen_random_uuid(),
   slug           text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  former_slugs   text[] not null default '{}',  -- old names, so renamed recipes keep their links
+  former_slugs   text[] not null default '{}',  -- old slugs: a renamed recipe keeps its row and photos, and the search report counts old slugs as the new one
   title          text not null,
   subtitle       text,
   category_id    smallint not null references category,
@@ -170,7 +176,7 @@ create table recipe_step (
 create table recipe_search_term (
   recipe_id uuid not null references recipe on delete cascade,
   position  smallint not null,
-  term      text not null check (length(term) between 1 and 40),
+  term      text not null check (length(term) between 1 and 40),  -- 40 = MAX_TERM_LENGTH in tools/build_index.py
   primary key (recipe_id, term),
   unique (recipe_id, position)
 );
@@ -245,16 +251,18 @@ grant execute on function family_data.search_log_activity() to cookbook_worker; 
 do $$ declare t record; begin
   for t in select schemaname, tablename from pg_tables where schemaname in ('cookbook', 'family_data') loop
     execute format('alter table %I.%I enable row level security', t.schemaname, t.tablename);
-  end loop;
-  for t in select tablename from pg_tables where schemaname = 'cookbook' loop
-    execute format('create policy worker_reads on cookbook.%I for select to cookbook_worker using (true)', t.tablename);
+    if t.schemaname = 'cookbook' then
+      execute format('create policy worker_reads on cookbook.%I for select to cookbook_worker using (true)', t.tablename);
+    end if;
   end loop;
 end $$;
 drop policy if exists worker_adds on family_data.search_log;
 create policy worker_adds on family_data.search_log for insert to cookbook_worker with check (true);
 
--- The check: every privilege any role other than the owner holds on these schemas must be one of
--- the grants listed above. A new table, a default privilege or a stray grant stops the run here.
+-- The check: every privilege any role other than the owner holds on a table, view or sequence in
+-- these schemas must be one of the grants listed above; a new table, a default privilege or a stray
+-- grant stops the run here. (Functions and schema usage aren't checked: the revoke loop above resets
+-- them on every run.)
 -- (Read from the catalog's ACLs: information_schema hides grants made by other roles, such as
 -- Supabase's admin role, which are exactly the ones this check is for.)
 do $$ declare unexpected text; begin

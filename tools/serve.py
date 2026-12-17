@@ -27,8 +27,8 @@ from paths import DIST, SITE, content_dir
 PORT = 8452
 
 
-# the generated lists, by position in build_index.build()'s result
-LISTS = {"/recipes/index.json": 0, "/recipes/tags.json": 1, "/recipes/search.json": 2}
+# the generated lists (built fresh on each request in live mode)
+LISTS = {f"/recipes/{name}" for name in build_index.GENERATED}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -42,9 +42,15 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         if self.content and path in LISTS:
-            body = build_index.as_lines(build_index.build(self.content)[LISTS[path]]).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+            try:
+                body = build_index.as_lines(build_index.build(self.content)[path.rsplit("/", 1)[1]]).encode()
+                status, kind = 200, "application/json"
+            except build_index.BuildProblems as e:
+                # show what to fix, in the browser and here, and keep serving
+                print(e, flush=True)
+                body, status, kind = str(e).encode(), 500, "text/plain; charset=utf-8"
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

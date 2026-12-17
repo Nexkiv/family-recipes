@@ -12,17 +12,22 @@
 // - every result says why it matched.
 
 // How much a match in each field counts. Steps and notes are searchable, but low, so they only
-// decide things when nothing better matches.
-export const BOOST = { title: 6, searchTerms: 5, subtitle: 3, tags: 3, ingredients: 2, notes: 0.6, steps: 0.3 };
+// decide things when nothing better matches. A field set to 0 isn't searched at all.
+export const BOOST = Object.freeze({ title: 6, searchTerms: 5, subtitle: 3, tags: 3, ingredients: 2, notes: 0.6, steps: 0.3 });
 const FIELDS = Object.keys(BOOST);
-export const MIN_QUERY = 2; // characters before searching
+export const MIN_QUERY = 2; // characters before searching (the Worker's searchEntry() uses the same 2)
 const PARTIAL_BELOW = 3; // show partial matches only when fewer recipes match every word
 const PARTIAL_SCORE = 0.3; // ...and only those scoring at least this share of the best result
+const SUGGEST_MIN = 4; // only words this long get a "did you mean" replacement
 
 // Words in nearly every method; matching them in steps would only add noise.
 const STEP_STOP_WORDS = new Set(("a an and the of to in into on for with or until about at by from it then " +
   "add bake mix stir cup cups tsp tbsp minute minutes oven heat cook place pour combine set let well large " +
   "small bowl pan medium").split(" "));
+
+// Extra words that find a tag. A small easter egg: Greece and Greek in Greek find the Greek recipes.
+const TAG_ALIASES = { Greek: ["ελλάδα", "ελληνικά", "ελληνική", "ελληνικό", "greece"] };
+const tagWords = (doc) => [...doc.tags, doc.category, ...doc.tags.flatMap((t) => TAG_ALIASES[t] ?? [])];
 
 /**
  * Lowercase, without accents, and with English plurals folded together. It runs on both the
@@ -37,23 +42,35 @@ export function normalizeTerm(term) {
   return t;
 }
 
-// Extra words that find a tag. A small easter egg: Greece and Greek in Greek find the Greek recipes.
-const TAG_ALIASES = { Greek: ["ελλάδα", "ελληνικά", "ελληνική", "ελληνικό", "greece"] };
-const tagWords = (doc) => [...doc.tags, doc.category, ...doc.tags.flatMap((t) => TAG_ALIASES[t] ?? [])];
+const splitWords = (text) => String(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const normalizeWords = (text) => splitWords(text).map(normalizeTerm);
 
-const fieldText = (doc, field) => field === "tags" ? tagWords(doc).join(" ")
-  : Array.isArray(doc[field]) ? doc[field].join(" ") : doc[field] ?? "";
+function fieldText(doc, field) {
+  if (field === "tags") return tagWords(doc).join(" ");
+  if (Array.isArray(doc[field])) return doc[field].join(" ");
+  return doc[field] ?? "";
+}
 
-const searchOptions = (combineWith) => ({
-  boost: BOOST,
+function fuzziness(term) {
+  if (term.length >= 5) return 0.2;
+  if (term.length === 4) return 0.15;
+  return false;
+}
+
+const searchOptions = (combineWith, boost) => ({
+  boost,
+  fields: FIELDS.filter((f) => boost[f] > 0),
   combineWith,
   prefix: (term) => term.length >= 2,
-  fuzzy: (term) => (term.length >= 5 ? 0.2 : term.length === 4 ? 0.15 : false),
+  fuzzy: fuzziness,
 });
 
-/** Build the index from the entries of recipes/search.json. MiniSearch is passed in (the browser
- *  loads it lazily; the test script imports it from site/vendor). */
-export function buildIndex(entries, MiniSearch) {
+/**
+ * Build the index from the entries of recipes/search.json. MiniSearch is passed in (the browser
+ * loads it lazily; the test script imports it from site/vendor). `boost` overrides the field
+ * weights, for comparing them in the test script.
+ */
+export function buildIndex(entries, MiniSearch, boost = BOOST) {
   const index = new MiniSearch({
     idField: "slug",
     fields: FIELDS,
@@ -66,7 +83,16 @@ export function buildIndex(entries, MiniSearch) {
     searchOptions: { processTerm: normalizeTerm },
   });
   index.addAll(entries);
-  return { index, docs: new Map(entries.map((e) => [e.slug, e])) };
+  // How each folded word is really spelled, from titles, search terms and ingredients, so a
+  // "did you mean" shows "raspberry" rather than the folded "raspberrie".
+  const display = new Map();
+  for (const e of entries) {
+    for (const word of [e.title, ...e.searchTerms, ...e.ingredients].flatMap(splitWords)) {
+      const folded = normalizeTerm(word);
+      if (!display.has(folded)) display.set(folded, word.toLowerCase());
+    }
+  }
+  return { index, docs: new Map(entries.map((e) => [e.slug, e])), display, boost };
 }
 
 // The most telling field a result matched in, as a short line for the result list.
@@ -90,32 +116,43 @@ function reason(doc, match) {
   }
   return null;
 }
-const normalizeWords = (text) => String(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(normalizeTerm);
 
 /**
  * Search: recipes matching every word, by score; when fewer than PARTIAL_BELOW do, then those
  * matching some of the words.
  * Returns [{ slug, doc, reason, fields }] (fields: where it matched), or [] under MIN_QUERY characters.
  */
-export function search({ index, docs }, query) {
+export function search({ index, docs, boost }, query) {
   const q = String(query ?? "").trim().slice(0, 100);
   if (q.length < MIN_QUERY) return [];
-  const all = index.search(q, searchOptions("AND"));
+  const all = index.search(q, searchOptions("AND", boost));
   // Recipes matching only some of the words fill in when few match them all; otherwise they'd bury
   // the real answers (a half-typed "sau" alone matches "sauce" in a dozen notes).
   // Even then, only partial matches that score near the best: a stray "sauce" in a note doesn't count.
-  const some = all.length < PARTIAL_BELOW ? index.search(q, searchOptions("OR")) : [];
+  const some = all.length < PARTIAL_BELOW ? index.search(q, searchOptions("OR", boost)) : [];
   const best = all[0]?.score ?? some[0]?.score ?? 0;
   const seen = new Set(all.map((r) => r.id));
-  return [...all, ...some.filter((r) => !seen.has(r.id) && r.score >= PARTIAL_SCORE * best)]
-    .map((r) => ({ slug: r.id, doc: docs.get(r.id), reason: reason(docs.get(r.id), r.match),
-      fields: [...new Set(Object.values(r.match).flat())] }));
+  return [...all, ...some.filter((r) => !seen.has(r.id) && r.score >= PARTIAL_SCORE * best)].map((r) => {
+    const doc = docs.get(r.id);
+    return { slug: r.id, doc, reason: reason(doc, r.match), fields: [...new Set(Object.values(r.match).flat())] };
+  });
 }
 
-/** "Did you mean": a nearby query that finds something, or null. */
-export function suggest({ index }, query) {
-  const q = String(query ?? "").trim();
-  if (q.length < MIN_QUERY) return null;
-  const [best] = index.autoSuggest(q, { fuzzy: 0.3, prefix: true, combineWith: "OR" });
-  return best && best.suggestion !== normalizeWords(q).join(" ") ? best.suggestion : null;
+/**
+ * "Did you mean": the query with each unknown word of SUGGEST_MIN+ letters replaced by the closest
+ * real word in the binder, or null when there's nothing better to offer.
+ */
+export function suggest({ index, display }, query) {
+  const words = splitWords(String(query ?? "").trim().toLowerCase());
+  let changed = false;
+  const out = words.map((word) => {
+    const folded = normalizeTerm(word);
+    if (word.length < SUGGEST_MIN || display.has(folded)) return word;
+    const [best] = index.autoSuggest(word, { fuzzy: 0.34, prefix: false });
+    const real = best && display.get(best.terms[0]);
+    if (!real) return word;
+    changed = true;
+    return real;
+  });
+  return changed ? out.join(" ") : null;
 }
