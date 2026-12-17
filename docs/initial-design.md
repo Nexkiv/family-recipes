@@ -16,7 +16,8 @@ Live (family password required): **https://family-recipes.family-recipes-worker.
 - Let family add photos of what they made. Every upload is checked (file type, size, re-encoded) before it's stored.
 - Binder sections as tabs (Sides, Soups, Mains, Breads, Cookies, Pies, Cakes, Treats, Drinks) and tags that cut across them (Greek, Christmas, Easy, Eaten with a fork…).
 - Keep the collection private: the whole site sits behind one family password (redesign below).
-- Semantic search across all recipes ("something with yogurt for a party"), with RAG answers that link to the recipes.
+- ~~Search across all recipes~~ **Done 12/17:** instant, typo-tolerant search in the browser, with other names, misspellings and Greek spellings for each recipe, a reason for every result, and an anonymous search log for a yearly review.
+- Still planned: "Ask the cookbook" ("something with yogurt for a party"), answers with links to the recipes.
 
 ## ERD
 
@@ -119,7 +120,7 @@ I tried three directions on the same recipe data, then chose **B, the recipe car
 | Tue 11/24 | Family login; Worker checks the login token. (Replaced 11/28 by the shared family password; no screening or approval.) |
 | Wed 11/25 – Sun 11/29 | Scan the binder. Ingest script: clean scans, AI draft transcription, I review each one. Sat 11/28: made the site private (password gate on Cloudflare). |
 | Mon 11/30 | Load all recipes; generate embeddings. |
-| Tue 12/1 | Hybrid search (full-text + vector) and search page. |
+| Tue 12/1 | Hybrid search (full-text + vector) and search page. **Done 12/17** as in-browser search with search terms per recipe (vectors deferred with "Ask the cookbook"). |
 | Wed 12/2 – Thu 12/3 | RAG "ask the cookbook" with links to recipes. Jev tag suggestions. |
 | Fri 12/4 | Print, mobile and accessibility polish. |
 | Mon 12/7 | Security pass: RLS policies, rate limits, OWASP review. |
