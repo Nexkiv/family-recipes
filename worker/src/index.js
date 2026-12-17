@@ -15,7 +15,7 @@
 // Recipe data (recipes/*.json) comes from the database through Hyperdrive (see recipes.js), with
 // the copies bundled at deploy time as the fallback when the database can't be reached.
 
-import { recipeData } from "./recipes.js";
+import { keepAlive, recipeData } from "./recipes.js";
 
 const COOKIE = "__Host-session";
 const SESSION_DAYS = 90;
@@ -211,6 +211,11 @@ function cacheFor(path, type, search = "") {
 // ---------- the gate ----------
 
 export default {
+  // Once a day (wrangler.jsonc "triggers"): one real query so Supabase doesn't pause the database.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(keepAlive(env));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;

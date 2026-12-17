@@ -94,3 +94,18 @@ export async function recipeData(path, env, ctx) {
     ctx.waitUntil(sql.end({ timeout: 5 }));
   }
 }
+
+// Daily keep-alive (the Worker's cron trigger): Supabase pauses free projects after a week without
+// database activity, and the family may go longer than that between visits. now() makes the query
+// uncacheable, so Hyperdrive always passes it through to the database.
+export async function keepAlive(env) {
+  const sql = postgres(env.HYPERDRIVE.connectionString, { max: 1, fetch_types: false, connect_timeout: 10 });
+  try {
+    const [row] = await sql.unsafe("select now() as at, count(*)::int as recipes from cookbook.recipe");
+    console.log(JSON.stringify({ event: "keepalive", ok: true, recipes: row.recipes, at: row.at }));
+  } catch (err) {
+    console.log(JSON.stringify({ event: "keepalive", ok: false, error: String(err?.message ?? err).slice(0, 200) }));
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
