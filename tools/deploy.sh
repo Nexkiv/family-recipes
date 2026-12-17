@@ -5,6 +5,9 @@
 #
 # First checks the private content repo: new recipes or scans that aren't committed and pushed
 # exist only on this Mac, so it offers to save them before deploying.
+#
+# With DATABASE_URL set it also loads the database (tools/load_db.py) with this build, so the site
+# serves recipes from the database; without it, the site serves the bundled copies until you load.
 set -e
 cd "$(dirname "$0")/.."
 CONTENT="${CONTENT_DIR:-../family-recipes-content}"
@@ -34,4 +37,13 @@ if [ -n "$dirty" ] || [ "$ahead" != "0" ]; then
 fi
 
 .venv/bin/python tools/build_site.py
-cd worker && npx wrangler deploy
+version=$(.venv/bin/python -c "import json; print(json.load(open('dist/recipes/build.json'))['version'])")
+
+# The Worker serves recipes from the database only while it holds this same build, so load it here.
+if [ -n "${DATABASE_URL:-}" ]; then
+  .venv/bin/python tools/load_db.py
+else
+  echo "DATABASE_URL isn't set, so the database wasn't loaded. The site will serve the bundled recipes"
+  echo "(same content, nothing breaks) until you run: .venv/bin/python tools/load_db.py"
+fi
+cd worker && npx wrangler deploy --var "BUILD_VERSION:$version"

@@ -2,7 +2,7 @@
 body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e9edf4; }
 
 /* ---------- Header ---------- */
-.site { background: #fff; border-bottom: 1px solid #dbe1ec; }
+.site { position: relative; z-index: 30; background: #fff; border-bottom: 1px solid #dbe1ec; } /* above the card, for the search panel */
 .site-inner { width: min(100% - 2rem, 64rem); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.85rem 0; }
 .brand { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; color: var(--aegean); }
 .brand svg { width: 52px; height: 52px; flex: none; }
@@ -14,6 +14,62 @@ body { font: 1.0625rem/1.6 "Commissioner", system-ui, sans-serif; background: #e
 .search input:focus { outline: 2px solid var(--royal); outline-offset: 1px; background: #fff; }
 .search svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--muted); }
 @media (max-width: 640px) { .search { display: none; } }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- Search (search.js) ----------
+   Under the header box on wider screens; in a full-screen sheet on phones. Each result is a small
+   page-1 thumbnail (a sheet of paper, like the section grids), the title, its section, and why it
+   matched. */
+.search-panel { position: absolute; z-index: 40; top: calc(100% + 0.5rem); right: 0; width: min(25rem, 90vw);
+  max-height: min(34rem, 75vh); overflow-y: auto; background: #fff; border: 1px solid #dbe1ec; border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(14, 42, 94, 0.16); }
+.search-list { padding: 0.35rem; }
+.search-hit { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.75rem; align-items: center; padding: 0.45rem 0.55rem;
+  border-radius: 8px; text-decoration: none; color: var(--ink); }
+.search-hit img { width: 2.6rem; height: auto; aspect-ratio: 60 / 78; object-fit: cover; border: 1px solid #e6dccd;
+  box-shadow: 0 1px 2px rgba(80, 60, 30, 0.12); background: #fbf8f2; }
+.search-hit-text { display: grid; line-height: 1.3; min-width: 0; }
+.search-hit-title { font-weight: 600; color: var(--aegean); }
+.search-hit-section { font-size: 0.8rem; font-weight: 600; color: var(--gold-ink); }
+.search-hit-why { font-size: 0.82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit:hover, .search-hit[aria-selected="true"], .search-all:hover, .search-all[aria-selected="true"] { background: #eef2f8; }
+.search-all { display: block; margin-top: 0.2rem; padding: 0.55rem; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; }
+.search-hint, .search-empty { margin: 0; padding: 0.8rem 0.9rem; color: var(--muted); }
+.search-empty p { margin: 0 0 0.4rem; }
+.search-try { font: inherit; font-weight: 600; color: var(--royal); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.search-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.search-notice { margin: 0; padding: 0.55rem 0.9rem 0.7rem; font-size: 0.75rem; color: var(--muted); border-top: 1px solid #eef1f6; }
+
+/* phones: a search button in the header opens the sheet */
+.search-open { display: none; }
+@media (max-width: 640px) {
+  .search-open { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid #cfd6e4; border-radius: 999px;
+    background: #f6f8fb; color: var(--aegean); cursor: pointer; }
+  .search-open svg { width: 18px; height: 18px; }
+}
+.search-sheet { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; }
+.search-sheet::backdrop { background: rgba(14, 42, 94, 0.25); }
+.search-sheet-bar { position: sticky; top: 0; display: flex; gap: 0.6rem; padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #dbe1ec; }
+.search-sheet-bar input { flex: 1; min-width: 0; font: 1rem "Commissioner", sans-serif; padding: 0.6rem 0.9rem; border: 1px solid #cfd6e4;
+  border-radius: 999px; background: #f6f8fb; color: var(--ink); }
+.search-close { font: 600 0.95rem "Commissioner", sans-serif; color: var(--royal); background: none; border: 0; cursor: pointer; }
+.search-sheet-panel .search-list { padding: 0.5rem 0.6rem; }
+
+/* the results page (search.html) */
+.search-page-form { display: flex; gap: 0.6rem; max-width: 34rem; margin: 1.25rem auto 0; }
+.search-page-form input { flex: 1; min-width: 0; font: 1.05rem "Commissioner", sans-serif; padding: 0.7rem 1rem; border: 1px solid #cfd6e4;
+  border-radius: 999px; background: #f6f8fb; color: var(--ink); }
+.search-page-form button { font: 600 1rem "Commissioner", sans-serif; padding: 0.7rem 1.2rem; border: 0; border-radius: 999px;
+  color: #fff; background: var(--aegean); cursor: pointer; }
+.search-page-status { max-width: 34rem; margin: 1rem auto 0.4rem; color: var(--muted); text-align: center; }
+.search-results { max-width: 34rem; margin: 0 auto; }
+.search-page-list { list-style: none; margin: 0; padding: 0; }
+.search-page-list li + li { border-top: 1px solid #eef1f6; }
+.search-page-list .search-hit { grid-template-columns: 3.4rem 1fr; padding: 0.7rem 0.5rem; }
+.search-page-list .search-hit img { width: 3.4rem; }
+.search-page-list .search-hit-why { white-space: normal; }
+.search-results .search-empty { text-align: center; }
+.card > .search-notice { max-width: 34rem; margin: 1.5rem auto 0; border: 0; text-align: center; }
 
 /* The page is one tab wider than the 52rem card it started as, so the gold Home tab fits without
    narrowing the section tabs: one tab = (52rem - 2rem of row padding - 8 gaps of 4px) / 9. */

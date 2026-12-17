@@ -1,6 +1,7 @@
 {
   "name": "family-recipes-worker",
   "private": true,
+  "type": "module",
   "description": "Password gate in front of the family recipe site (Cloudflare Worker + static assets)",
   "scripts": {
     "dev": "wrangler dev",

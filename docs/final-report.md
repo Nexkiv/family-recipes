@@ -18,7 +18,7 @@ My mother's handwritten recipe binder as a private website: each recipe is typed
 
 **ERD** (`db/schema.sql`). Built, except `recipe_embedding` (planned).
 
-![ERD](images/erd-v3.png)
+![ERD](images/erd-v4.png)
 
 ## Demo
 
@@ -33,7 +33,8 @@ Signing in, moving between the binder's pages, the typed recipe and Mother's ori
 | Content | 57 recipes from 96 scanned pages; 51 key photos matched from the family's shared photo album by image matching |
 | Pages | Welcome page with the tag list, 9 binder-section tabs, tag pages, recipe card with a typed/original switch and a print button |
 | Privacy | Everything behind one family password; the recipes live in a private repo, and the public repo's history was rewritten to remove them |
-| Database | Supabase Postgres in its own schema; the Worker reads it through Cloudflare Hyperdrive as a read-only role |
+| Database | Supabase Postgres: recipes in a `cookbook` schema rebuilt from the content repo, search logs in a `family_data` schema that's never dropped; the Worker reads recipes and adds searches through Cloudflare Hyperdrive, nothing else |
+| Search | Instant, typo-tolerant search in the browser over every recipe, with other names and Greek spellings, a reason for each result, and an anonymous search log for the yearly review |
 | Tooling | Scan ingest, recipe loader, deploy guard, a check that keeps private words out of the public repo, loader tests |
 
 ## What I learned

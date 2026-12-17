@@ -20,9 +20,9 @@ Live (family password required): **https://family-recipes.family-recipes-worker.
 
 ## ERD
 
-![ERD](images/erd-v3.png)
+![ERD](images/erd-v4.png)
 
-Built as `db/schema.sql` (12/7), loaded by `tools/load_db.py`, checked by `tools/test_load_db.py`.
+Built as `db/schema.sql` (12/7; search and the two-part layout 12/17), loaded by `tools/load_db.py`, checked by `tools/test_load_db.py` and `tools/test_worker_data.mjs`.
 
 | Decision | Why |
 |---|---|
@@ -37,6 +37,11 @@ Built as `db/schema.sql` (12/7), loaded by `tools/load_db.py`, checked by `tools
 | `content_hash` on recipe | Reloads replace a recipe's rows, so `updated_at` moves only when its JSON really changed. |
 | `photo.uploaded_by_role = 'owner'` | Key photos loaded from the binder; no site sign-in has this role. |
 | No cascade from recipe to photo | Removing a recipe that has family uploads fails instead of deleting them. |
+| Two schemas: `cookbook` and `family_data` | Recipes can always be rebuilt from the content repo, so `schema.sql` drops and rebuilds `cookbook`; what the family creates (search logs, later uploads) exists only here, so `family_data` is never dropped and refers to recipes by slug, checked by the loader. |
+| `recipe_search_term` | Other names, misspellings and Greek spellings people search by, drafted with AI and reviewed; never diet or allergy claims (those are tags a person confirms). |
+| `load_state` (build version) | The Worker uses the database only when it holds the same build as the deployed site, so recipes, images and tabs never come from different versions. |
+| `search_log` (insert-only, capped) | A year of real searches shows what to add next. No person, browser or IP is stored; graders' searches aren't saved; at most 500 rows a day, enforced by the database. |
+| Deny-by-default permissions | Every grant is listed in `schema.sql`, and the run stops if any table has access that isn't. |
 | `recipe_embedding` (deferred) | One vector per recipe once "Ask the cookbook" has an embedding service; not built yet. |
 
 ## System design
@@ -74,7 +79,8 @@ Built as `db/schema.sql` (12/7), loaded by `tools/load_db.py`, checked by `tools
   - Limits: 50 per browser per day, uploads stop at 8 GB, billing alert on.
   - Visibility: no approval step, since everyone uploading has the password.
   - Graders can delete only their own uploads.
-- **Database (schema built 12/7).** The tables live in their own `cookbook` schema, which Supabase's Data API doesn't expose. Only the Worker connects, as the read-only `cookbook_worker` role, with row-level security on every table. The browser never talks to Supabase. The loader insists on a verified certificate for any remote database.
+- **Database (schema built 12/7).** Supabase's Data API is off; only the Worker connects, as `cookbook_worker`, which can read the recipes and add rows to the search log, nothing else (no reading the log back, no changes). Row-level security is on every table and every grant is listed in `schema.sql`. The browser never talks to Supabase. The loader and report scripts insist on a verified certificate for a remote database.
+- **Search (12/17).** Runs in the browser over `recipes/search.json`, served behind the password like everything else. Searches are saved anonymously for a yearly review: the query is kept after `#` in the address (never sent to the server or logged by Cloudflare), the Worker accepts only well-formed searches from this site (30 a minute per visitor), and `tools/search_report.py` reads them read-only on the owner's Mac.
 - **AI.** Only Claude (transcription) and Jev (tag suggestions) see recipe text. Model output is shown as plain text and tags are checked against the tag list.
 - **Accepted risks.**
   - Rejected requests still count toward the free plan's 100k requests a day; WAF rules can fix that once the site is on a custom domain.

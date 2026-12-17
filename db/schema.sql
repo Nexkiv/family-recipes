@@ -1,26 +1,83 @@
--- Family recipe binder: the database behind the site (docs/images/erd-v3.png).
+-- Family recipe binder: the database behind the site (docs/images/erd-v4.png).
 --
--- Everything lives in its own "cookbook" schema. Supabase's Data API only exposes the schemas
--- listed in its settings (public by default), so the browser has no way in; the Worker is the
--- only client, connecting as cookbook_worker. Run as the database owner, in the Supabase SQL
--- editor or with psql (all or nothing: it runs as one transaction):
+-- Two kinds of data, kept in two schemas that are treated differently:
+--   Part 1  family_data  data the family creates (search logs; uploads later). It exists only here,
+--                        so this file never drops it: every object is created only if missing.
+--   Part 2  cookbook     the recipes, rebuilt from the private content repo by tools/load_db.py.
+--                        This file drops and rebuilds it, which is always safe.
+-- Nothing in family_data points at cookbook with a foreign key (a rebuild would drop it); rows refer
+-- to recipes by slug, and the loader checks those links.
+--
+-- Supabase's Data API is off, so the browser has no way in; the Worker is the only client,
+-- connecting as cookbook_worker. Permissions are deny-by-default: every grant is listed in the
+-- "Permissions" section, and the check at the end stops the run if any table has access that
+-- isn't listed there. Run as the database owner, in the Supabase SQL editor or with psql (one
+-- transaction, all or nothing):
 --
 --   psql "$DATABASE_URL" -f db/schema.sql      (with sslmode=verify-full for a remote database)
 --   python tools/load_db.py                     (loads the recipes from the private content repo)
 --
--- DESTRUCTIVE: this drops and rebuilds the whole schema. Everything the loader writes can be
--- rebuilt from the content repo, but uploaded photos can't, so the drop refuses once any exist;
--- later changes to a live database go in migration files instead.
---
--- Not built yet: recipe_embedding ("Ask the cookbook" is deferred until an embedding service is
--- chosen) and the upload rules (they arrive with the R2 uploads).
+-- Not built yet: recipe_embedding ("Ask the cookbook") and family uploads (they move into
+-- family_data with the R2 uploads, which must also tighten the site's CSP).
 
 begin;
 
+-- ---------- Part 1: family_data (never dropped) ----------
+
+create schema if not exists family_data;
+
+-- One search someone made on the site, saved when they pause typing, press Enter or open a result.
+-- No IP, browser or person: the family shares one password, and graders' searches aren't saved.
+create table if not exists family_data.search_log (
+  id           uuid primary key default gen_random_uuid(),
+  query        text not null check (length(query) between 1 and 100 and query !~ '[[:cntrl:]]'),
+  result_count smallint not null check (result_count between 0 and 1000),
+  -- up to 5 slugs, in the order shown
+  top_results  text[] not null default '{}'
+               check (cardinality(top_results) <= 5
+                      and array_to_string(top_results, ' ') ~ '^([a-z0-9]+(-[a-z0-9]+)*( [a-z0-9]+(-[a-z0-9]+)*)*)?$'),
+  clicked_slug text check (clicked_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),  -- a slug, not a link: logs outlive renamed recipes
+  event        text not null check (event in ('pause', 'enter', 'click')),
+  created_at   timestamptz not null default now()
+);
+create index if not exists search_log_created_at on family_data.search_log (created_at);
+
+-- Searches turned away by the daily cap, so the report can say if it was ever reached.
+create table if not exists family_data.search_log_dropped (
+  day     date primary key,
+  dropped int not null
+);
+
+-- At most 500 saved searches a day, whatever the Worker does: past that, rows are counted and dropped.
+-- SECURITY DEFINER because the Worker may add rows but not read them, and the cap has to count them.
+create or replace function family_data.search_log_cap() returns trigger
+language plpgsql security definer set search_path = pg_catalog, family_data as $$
+begin
+  if (select count(*) from family_data.search_log where created_at >= date_trunc('day', now())) >= 500 then
+    insert into family_data.search_log_dropped (day, dropped) values (current_date, 1)
+      on conflict (day) do update set dropped = family_data.search_log_dropped.dropped + 1;
+    return null;
+  end if;
+  return new;
+end $$;
+create or replace trigger search_log_cap before insert on family_data.search_log
+  for each row execute function family_data.search_log_cap();
+
+-- What the daily keep-alive reports (searches saved in the last 7 days, and the latest), without
+-- letting the Worker read the searches themselves.
+create or replace function family_data.search_log_activity()
+returns table (last_7_days bigint, latest timestamptz)
+language sql stable security definer set search_path = pg_catalog, family_data as $$
+  select count(*) filter (where created_at > now() - interval '7 days'), max(created_at) from family_data.search_log
+$$;
+
+-- ---------- Part 2: cookbook (dropped and rebuilt) ----------
+
+-- Family uploads still live in cookbook.photo until they move to family_data; never drop them.
 do $$ begin
   if to_regclass('cookbook.photo') is not null then
     if exists (select from cookbook.photo where uploaded_by_role <> 'owner') then
-      raise exception 'cookbook has uploaded photos; refusing to drop it (write a migration instead)';
+      raise exception 'cookbook.photo has family uploads; move them to family_data before rebuilding';
     end if;
   end if;
 end $$;
@@ -28,6 +85,15 @@ end $$;
 drop schema if exists cookbook cascade;
 create schema cookbook;
 set local search_path = cookbook;
+
+-- Which site build the loaded recipes belong to (one row). The Worker serves database data only
+-- when this matches the deployed bundle, so a visitor never sees recipes from one version with
+-- images or tabs from another.
+create table load_state (
+  id            boolean primary key default true check (id),
+  build_version text not null,
+  loaded_at     timestamptz not null default now()
+);
 
 -- One binder tab. sort_order is the order of the tabs on the site.
 create table category (
@@ -55,6 +121,7 @@ create index on tag (facet_id);
 create table recipe (
   id             uuid primary key default gen_random_uuid(),
   slug           text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  former_slugs   text[] not null default '{}',  -- old names, so renamed recipes keep their links
   title          text not null,
   subtitle       text,
   category_id    smallint not null references category,
@@ -98,6 +165,16 @@ create table recipe_step (
   unique (recipe_id, position)
 );
 
+-- Other names, misspellings and plain descriptions people may search by (never diet or allergy
+-- claims: those are tags a person confirms). Kept in each recipe's JSON as "searchTerms".
+create table recipe_search_term (
+  recipe_id uuid not null references recipe on delete cascade,
+  position  smallint not null,
+  term      text not null check (length(term) between 1 and 40),
+  primary key (recipe_id, term),
+  unique (recipe_id, position)
+);
+
 -- One recipe can run over several original pages ("continued on back").
 create table scan_page (
   id          uuid primary key default gen_random_uuid(),
@@ -117,9 +194,8 @@ create table recipe_tag (
 );
 create index on recipe_tag (tag_id);
 
--- Key photos and, later, family uploads. 'owner' rows are loaded from the content repo by
--- tools/load_db.py; no site sign-in has that role. No cascade from recipe: removing a recipe
--- that still has uploads fails instead of silently deleting them.
+-- Key photos (from the family album, loaded with the recipes). Family uploads will move to
+-- family_data; until then 'family'/'grader' rows here block a rebuild (above).
 create table photo (
   id               uuid primary key default gen_random_uuid(),
   recipe_id        uuid not null references recipe,
@@ -136,25 +212,68 @@ create table photo (
 create unique index one_key_photo on photo (recipe_id) where is_key;
 create index on photo (recipe_id) where deleted_at is null;
 
--- The Worker's role: read everything, nothing else for now (uploads will add photo writes).
--- It starts without a login. To give it one, run `alter role cookbook_worker login;` and then
--- `\password cookbook_worker` in psql (which sends only a hash), and keep that password only
--- as the Worker's secret.
+-- ---------- Permissions (deny by default) ----------
+
+-- The Worker's role starts without a login. To give it one, run tools/set_worker_password.py
+-- (only a hash leaves the Mac) and keep the password only in the Hyperdrive config.
 do $$ begin
   if not exists (select from pg_roles where rolname = 'cookbook_worker') then
     create role cookbook_worker nologin;
   end if;
 end $$;
-grant usage on schema cookbook to cookbook_worker;
-grant select on all tables in schema cookbook to cookbook_worker;
 
--- Row-level security on every table in the schema: apart from the owner and roles that bypass
--- RLS (such as Supabase's service_role), a role without a policy sees no rows.
-do $$ declare t text; begin
-  for t in select tablename from pg_tables where schemaname = 'cookbook' loop
-    execute format('alter table cookbook.%I enable row level security', t);
-    execute format('create policy worker_reads on cookbook.%I for select to cookbook_worker using (true)', t);
+-- Nobody but the owner by default; Supabase's API roles get nothing even if the Data API is turned on.
+do $$ declare r text; begin
+  foreach r in array array['public', 'anon', 'authenticated', 'service_role', 'cookbook_worker'] loop
+    if r = 'public' or exists (select from pg_roles where rolname = r) then
+      execute format('revoke all on all tables in schema cookbook, family_data from %s', r);
+      execute format('revoke all on all functions in schema family_data from %s', r);
+      execute format('revoke all on schema cookbook, family_data from %s', r);
+    end if;
   end loop;
+end $$;
+
+-- What the Worker may do, all of it:
+grant usage on schema cookbook, family_data to cookbook_worker;
+grant select on cookbook.load_state, cookbook.category, cookbook.facet, cookbook.tag, cookbook.recipe,
+  cookbook.recipe_ingredient, cookbook.recipe_step, cookbook.recipe_search_term, cookbook.scan_page,
+  cookbook.recipe_tag, cookbook.photo to cookbook_worker;          -- read the recipes
+grant insert on family_data.search_log to cookbook_worker;          -- add a search, never read one
+grant execute on function family_data.search_log_activity() to cookbook_worker;  -- the keep-alive's count
+
+-- Row-level security on every table, with a policy only where a grant above allows access.
+do $$ declare t record; begin
+  for t in select schemaname, tablename from pg_tables where schemaname in ('cookbook', 'family_data') loop
+    execute format('alter table %I.%I enable row level security', t.schemaname, t.tablename);
+  end loop;
+  for t in select tablename from pg_tables where schemaname = 'cookbook' loop
+    execute format('create policy worker_reads on cookbook.%I for select to cookbook_worker using (true)', t.tablename);
+  end loop;
+end $$;
+drop policy if exists worker_adds on family_data.search_log;
+create policy worker_adds on family_data.search_log for insert to cookbook_worker with check (true);
+
+-- The check: every privilege any role other than the owner holds on these schemas must be one of
+-- the grants listed above. A new table, a default privilege or a stray grant stops the run here.
+-- (Read from the catalog's ACLs: information_schema hides grants made by other roles, such as
+-- Supabase's admin role, which are exactly the ones this check is for.)
+do $$ declare unexpected text; begin
+  select string_agg(format('%s %s on %s.%s', coalesce(r.rolname, 'PUBLIC'), a.privilege_type, n.nspname, c.relname), '; ')
+    into unexpected
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  cross join lateral aclexplode(c.relacl) a
+  left join pg_roles r on r.oid = a.grantee
+  where n.nspname in ('cookbook', 'family_data') and c.relkind in ('r', 'p', 'v', 'm', 'S')
+    and a.grantee <> c.relowner
+    and not (r.rolname = 'cookbook_worker' and a.privilege_type = 'SELECT' and n.nspname = 'cookbook' and c.relkind = 'r')
+    and not (r.rolname = 'cookbook_worker' and a.privilege_type = 'INSERT' and n.nspname = 'family_data' and c.relname = 'search_log');
+  if unexpected is not null then
+    raise exception 'Access not listed in schema.sql: %', unexpected;
+  end if;
+  if exists (select from pg_tables where schemaname in ('cookbook', 'family_data') and not rowsecurity) then
+    raise exception 'A table is missing row-level security';
+  end if;
 end $$;
 
 commit;

@@ -6,6 +6,7 @@ dist/ is rebuilt from scratch each time and is never committed (.gitignore). The
 paths the pages already use: recipes/, assets/scans/, assets/thumbs/, assets/photos/.
 """
 import hashlib
+import json
 import shutil
 
 import build_index
@@ -39,6 +40,9 @@ def main():
         text = f.read_text()
         if "?v=dev" in text:
             f.write_text(text.replace("?v=dev", f"?v={version}"))
+    # The same version tells the Worker whether the database holds this build's recipes: tools/load_db.py
+    # records it, and deploy.sh passes it to the Worker, which only serves database data when they match.
+    (DIST / "recipes" / "build.json").write_text(json.dumps({"version": version}) + "\n")
 
     files = sum(1 for p in DIST.rglob("*") if p.is_file())
     print(f"Built {DIST} ({files} files, version {version}) from {content}")

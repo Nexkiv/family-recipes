@@ -19,10 +19,12 @@
   },
   // at most 10 sign-in attempts per minute from one address
   "ratelimits": [
-    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // and at most 30 saved searches a minute from one visitor (search log, /search-log)
+    { "name": "SEARCH_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
   // the recipe database (Supabase), reached through Hyperdrive's connection pool. The id isn't a
-  // secret; the connection string with the read-only cookbook_worker password lives in the Hyperdrive
+  // secret; the connection string with the cookbook_worker password (read recipes, add searches) lives in the Hyperdrive
   // config. For wrangler dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to a local database.
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "ab4e1f7f2d464765b699355cc0bfe355" }],
   // once a day at 9:17 UTC (2:17 AM in Utah): the keep-alive query in recipes.js, so Supabase's

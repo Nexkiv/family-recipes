@@ -30,10 +30,16 @@
   <nav class="site-nav" aria-label="Site">
     <form method="post" action="/logout"><button type="submit">Sign out</button></form>
   </nav>
-  <label class="search">
+  <div class="search" role="search">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>
-    <input type="search" placeholder="Search recipes" aria-label="Search recipes">
-  </label>
+    <input type="search" id="search-box" placeholder="Search recipes" aria-label="Search recipes" autocomplete="off"
+      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-panel-list">
+    <div class="search-panel" id="search-panel" hidden></div>
+  </div>
+  <!-- phones: the box is too wide for the header, so this opens a full-screen search instead -->
+  <button type="button" class="search-open" aria-label="Search recipes" aria-haspopup="dialog">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>
+  </button>
   </div>
 </div>`;
 

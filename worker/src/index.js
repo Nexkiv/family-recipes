@@ -15,7 +15,7 @@
 // Recipe data (recipes/*.json) comes from the database through Hyperdrive (see recipes.js), with
 // the copies bundled at deploy time as the fallback when the database can't be reached.
 
-import { keepAlive, recipeData } from "./recipes.js";
+import { keepAlive, recipeData, saveSearch, searchEntry } from "./recipes.js";
 
 const COOKIE = "__Host-session";
 const SESSION_DAYS = 90;
@@ -254,9 +254,29 @@ export default {
     }
 
     // Everything else needs a valid sign-in before any file is looked up.
-    if (!(await session(request, env))) {
+    const role = await session(request, env);
+    if (!role) {
       if (wantsPage(request)) return redirect(`/login?next=${encodeURIComponent(path + url.search)}`);
       return plain(401, "Sign in required");
+    }
+
+    // A search to keep for the yearly review (search.js sends these with sendBeacon). Only the
+    // family's are saved, at most 30 a minute per visitor; graders get the same answer, nothing stored.
+    if (path === "/search-log") {
+      if (method !== "POST") return plain(405, "Method not allowed", { Allow: "POST" });
+      if (!sameSite(request, url)) return plain(403, "Forbidden");
+      if (Number(request.headers.get("Content-Length") ?? 0) > 2048) return plain(413, "Too large");
+      const text = await request.text();
+      let entry = null;
+      try { entry = text.length <= 2048 ? searchEntry(JSON.parse(text)) : null; } catch { entry = null; }
+      if (!entry) return plain(400, "Not a search");
+      if (role === "family") {
+        // the address is only hashed for counting, never stored
+        const key = await sha256Hex(`search|${request.headers.get("CF-Connecting-IP") ?? "unknown"}`);
+        const { success } = (await env.SEARCH_LIMIT?.limit({ key })) ?? { success: true };
+        if (success) ctx.waitUntil(saveSearch(entry, env));
+      }
+      return withHeaders(new Response(null, { status: 204 }), { "Cache-Control": "no-store" });
     }
     if (method !== "GET" && method !== "HEAD") return plain(405, "Method not allowed", { Allow: "GET, HEAD" });
     if (path === "/" || path === "/index.html") return redirect("/prototypes/home.html");

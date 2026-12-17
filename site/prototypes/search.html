@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Light-only design: stops Chrome's auto dark mode from inverting the colors -->
+  <meta name="color-scheme" content="only light">
+  <title>Search | Karatassos Family Recipes</title>
+  <!-- The fonts are served from this site (fonts.css); the three every page uses load right away. -->
+  <link rel="preload" href="../assets/fonts/commissioner-latin.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/gfsdidot-latin.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/gfsdidot-greek.woff2?v=dev" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css?v=dev">
+  <link rel="stylesheet" href="base.css?v=dev">
+  <link rel="stylesheet" href="binder.css?v=dev">
+  <!-- Crossfade between pages. It must be inline: from an external stylesheet the browser may not see it in time. -->
+  <style>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
+</head>
+<body>
+  <header class="site no-print" id="site-header"></header>
+
+  <main>
+    <nav aria-label="Binder sections"><ul class="tabs no-print" id="tabs"></ul></nav>
+    <script src="chrome.js?v=dev"></script>
+
+    <!-- Every search result. The search is after # in the address (search.html#q=yogurt), which
+         browsers never send to the server, so search words stay out of request logs. No inline
+         script on this page: it shows text from the address, so all code comes from search-page.js. -->
+    <article class="card browse loading">
+      <img class="corner c-tl" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-tr" src="../assets/ornaments/corner-tall.svg" alt="">
+      <img class="corner c-bl" src="../assets/ornaments/corner.svg" alt="">
+      <img class="corner c-br" src="../assets/ornaments/corner.svg" alt="">
+      <img class="garland" src="../assets/ornaments/garland.svg?v=2" alt="">
+
+      <header class="head">
+        <h1>Search</h1>
+      </header>
+      <form class="search-page-form" role="search" id="search-form">
+        <label for="search-page-box" class="visually-hidden">Search recipes</label>
+        <input type="search" id="search-page-box" placeholder="A dish, an ingredient, an occasion…" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <p class="search-page-status" id="search-status" role="status"></p>
+      <div class="search-results" id="search-results"></div>
+      <p class="search-notice">Searches are saved anonymously to help improve the site.</p>
+    </article>
+  </main>
+
+  <script type="module" src="search-page.js?v=dev"></script>
+</body>
+</html>

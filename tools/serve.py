@@ -27,6 +27,10 @@ from paths import DIST, SITE, content_dir
 PORT = 8452
 
 
+# the generated lists, by position in build_index.build()'s result
+LISTS = {"/recipes/index.json": 0, "/recipes/tags.json": 1, "/recipes/search.json": 2}
+
+
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # keep connections open between requests
     content = None  # set in live mode: the content repo folder
@@ -37,9 +41,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
-        if self.content and path in ("/recipes/index.json", "/recipes/tags.json"):
-            entries, facets = build_index.build(self.content)
-            body = build_index.as_lines(entries if path.endswith("index.json") else facets).encode()
+        if self.content and path in LISTS:
+            body = build_index.as_lines(build_index.build(self.content)[LISTS[path]]).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
